@@ -635,7 +635,18 @@ public class PlayerActivity extends Activity {
         nextCardTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         nextCardTitle.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 2));
         nextCard.addView(nextCardTitle);
-        nextCard.addView(Ui.text(this, Lang.t("OK: play now  ·  Back: cancel"), 11, Ui.DIM, false));
+        if (Ui.isTelevision(this)) {
+            nextCard.addView(Ui.text(this, Lang.t("OK: play now  ·  Back: cancel"), 11, Ui.DIM, false));
+        } else {
+            LinearLayout tap = Ui.row(this, 0);
+            tap.setGravity(Gravity.CENTER_VERTICAL);
+            tap.addView(Ui.text(this, Lang.t("Tap: play now"), 11, Ui.DIM, false),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            tap.addView(touchButton("×", Lang.t("Close"), new Runnable() {
+                @Override public void run() { nextDismissed = true; updateNextCard(); }
+            }));
+            nextCard.addView(tap);
+        }
         nextCard.setVisibility(View.GONE);
         nextCard.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { startNext(); }
@@ -871,6 +882,20 @@ public class PlayerActivity extends Activity {
                 new int[]{0xF2000000, 0xB8000000, 0x00000000});
     }
 
+    /** For fingers only: the remote has its own keys for this. */
+    private TextView touchButton(String sign, String name, final Runnable tap) {
+        TextView t = Ui.text(this, sign, 24, Ui.TEXT, true);
+        t.setGravity(Gravity.CENTER);
+        t.setContentDescription(name);
+        t.setBackground(Ui.stateBg(this, 0x66000000, Ui.CARD_FOCUS, 99, 0, 0));
+        t.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
+        t.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { tap.run(); }
+        });
+        t.setFocusable(false);
+        return t;
+    }
+
     private View buildOverlay() {
         FrameLayout o = new FrameLayout(this);
 
@@ -879,6 +904,11 @@ public class PlayerActivity extends Activity {
         top.setBackground(fade(true));
         Ui.pad(top, 32, 20, 32, 36);
 
+        if (!Ui.isTelevision(this)) {
+            top.addView(touchButton("‹", Lang.t("Back"), new Runnable() {
+                @Override public void run() { leave(); }
+            }));
+        }
         logoView = new LogoView(this, 76, 48, 8);
         top.addView(logoView, new LinearLayout.LayoutParams(Ui.dp(this, 76), Ui.dp(this, 48)));
         logoView.setImage(logoUrl, titleText);

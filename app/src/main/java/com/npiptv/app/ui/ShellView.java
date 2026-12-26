@@ -120,7 +120,7 @@ public class ShellView extends FrameLayout {
             final String id = IDS[i];
             LinearLayout item = Ui.row(c, 12);
             item.setGravity(Gravity.CENTER_VERTICAL);
-            Ui.pad(item, 12, 7, 12, 7);
+            Ui.pad(item, 12, lying() ? 5 : 7, 12, lying() ? 5 : 7);
             ImageView icon = Ui.icon(c, NAV_ICONS[i], 16, Ui.DIM);
             icon.setLayoutParams(new LinearLayout.LayoutParams(
                     Ui.dp(c, 18), Ui.dp(c, 18)));
@@ -181,7 +181,7 @@ public class ShellView extends FrameLayout {
         clock = Ui.text(c, Util.clock(), 23, Ui.TEXT, true);
         if (!App.get().store.showClock()) clock.setVisibility(View.GONE);
         nav.addView(clock);
-        hintView = Ui.text(c, Lang.t("Hold OK or MENU: more choices"), 10, Ui.DIM, false);
+        hintView = Ui.text(c, Ui.isTelevision(c) ? Lang.t("Hold OK or MENU: more choices") : Lang.t("Press and hold: more choices"), 10, Ui.DIM, false);
         hintView.setPadding(0, Ui.dp(c, 2), 0, 0);
         nav.addView(hintView);
 
@@ -194,6 +194,7 @@ public class ShellView extends FrameLayout {
         rootRow.addView(content, new LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1));
         addView(nav, new LayoutParams(Ui.dp(c, navWidth(false)), LayoutParams.MATCH_PARENT));
 
+        layoutNav();
         select("home");
     }
 
@@ -204,7 +205,7 @@ public class ShellView extends FrameLayout {
         if (id == null) id = "home";
         boolean changed = !id.equals(activeId);
         if (!changed && current != null && current.view().getParent() == content) {
-            if (enter) enterContent();
+            if (enter) { current.onReselect(); enterContent(); }
             return;
         }
         if (changed) saveSpot();
@@ -346,13 +347,15 @@ public class ShellView extends FrameLayout {
             View label = item.getChildAt(1);
             label.setVisibility(value ? View.GONE : View.VISIBLE);
             item.setGravity(value ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
-            Ui.pad(item, value ? 6 : 12, 7, value ? 6 : 12, 7);
+            Ui.pad(item, value ? 6 : 12, lying() ? 5 : 7, value ? 6 : 12, lying() ? 5 : 7);
         }
-        if (profileName != null) profileName.setVisibility(value ? View.GONE : View.VISIBLE);
-        if (profileKind != null) profileKind.setVisibility(value ? View.GONE : View.VISIBLE);
-        if (hintView != null) hintView.setVisibility(value ? View.GONE : View.VISIBLE);
+        // A phone lying down has no room for more than the menu itself.
+        boolean bare = value || lying();
+        if (profileName != null) profileName.setVisibility(bare ? View.GONE : View.VISIBLE);
+        if (profileKind != null) profileKind.setVisibility(bare ? View.GONE : View.VISIBLE);
+        if (hintView != null) hintView.setVisibility(bare ? View.GONE : View.VISIBLE);
         if (clock != null) {
-            boolean show = !value && App.get().store.showClock();
+            boolean show = !bare && App.get().store.showClock();
             clock.setVisibility(show ? View.VISIBLE : View.GONE);
         }
         if (toggleLabel != null) toggleLabel.setVisibility(value ? View.GONE : View.VISIBLE);
@@ -540,6 +543,9 @@ public class ShellView extends FrameLayout {
         saveSpot();
         return navItems.get(Math.max(0, java.util.Arrays.asList(IDS).indexOf(id))).requestFocus();
     }
+
+    /** A phone lying down: nine menu rows have to fit in very little height. */
+    private boolean lying() { return getResources().getConfiguration().screenHeightDp < 480; }
 
     public boolean handleBack() {
         boolean inNav = nav.hasFocus();

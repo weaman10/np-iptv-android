@@ -28,8 +28,9 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // On a phone the navigation stays: when it is hidden, the first swipe back only brings it up.
         getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                View.SYSTEM_UI_FLAG_FULLSCREEN | (Ui.isTelevision(this) ? View.SYSTEM_UI_FLAG_HIDE_NAVIGATION : 0)
                         | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
         root = new FrameLayout(this);
         root.setBackgroundColor(Ui.BG);

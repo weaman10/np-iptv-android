@@ -191,12 +191,15 @@ public final class MultiActivity extends Activity {
         items.add(change);
         if (tiles.size() < MAX) items.add(more);
         items.add(gone);
+        final String leave = Lang.t("Close all");
+        if (!Ui.isTelevision(this)) items.add(leave);   // no BACK key in full screen
         Dialogs.choose(this, t.item.title, items.toArray(new String[0]), new Dialogs.Pick() {
             @Override public void pick(int index, String value) {
                 if (value.equals(retry)) t.set(t.item);
                 else if (value.equals(change)) MultiActivity.this.pick(t);
                 else if (value.equals(more)) MultiActivity.this.pick(null);
                 else if (value.equals(gone)) remove(t);
+                else if (value.equals(leave)) finish();
                 else {
                     t.item.full = true;
                     t.item.origin = "multi";   // BACK comes back here

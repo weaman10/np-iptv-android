@@ -113,6 +113,14 @@ public final class MiniPlayer {
         lp.gravity = Gravity.BOTTOM | Gravity.END;
         lp.rightMargin = Ui.dp(a, 16);
         lp.bottomMargin = Ui.dp(a, 16);
+        // The keyboard on a phone leaves so little height that the box would cover the search field.
+        box.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View v, int l, int t, int r, int b,
+                                                 int ol, int ot, int or, int ob) {
+                int height = ((View) v.getParent()).getHeight();
+                v.setTranslationX(height < Ui.dp(v.getContext(), 260) ? 10_000 : 0);
+            }
+        });
         parent.addView(box, lp);
         play();
     }

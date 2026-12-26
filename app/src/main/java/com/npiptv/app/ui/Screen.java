@@ -13,6 +13,8 @@ public interface Screen {
     default boolean onKey(KeyEvent e) { return false; }
     /** Entered from the menu with the remote. @return true when the screen places the focus itself. */
     default boolean onEnter() { return false; }
+    /** The section was chosen in the menu while it was already open: back to its list. */
+    default void onReselect() {}
     /** Where the remote starts on the first visit. */
     default View start() { return view(); }
 }

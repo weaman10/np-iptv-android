@@ -146,8 +146,9 @@ public class MovieScreen implements Screen {
         LinearLayout head = Ui.row(c, 10);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(Ui.icon(c, R.drawable.ic_movie, 20, Ui.accent(c)));
-        head.addView(Ui.text(c, Lang.t("Movies"), 26, Ui.TEXT, true), new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        boolean tv = Ui.isTelevision(c);
+        head.addView(Ui.text(c, Lang.t("Movies"), 26, Ui.TEXT, true), new LinearLayout.LayoutParams(
+                tv ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, tv ? 1 : 0));
         status = Ui.text(c, "", 12, Ui.DIM, false);
         groupsBtn = chip(Lang.t("SHOW GROUPS · ALL"));
         groupsBtn.setOnClickListener(new View.OnClickListener() {
@@ -156,9 +157,10 @@ public class MovieScreen implements Screen {
         chips = new VodChips(c, "movies", chip(""), chip(""), new Runnable() {
             @Override public void run() { applyCategoryFilter(); loadMovies(); }
         });
-        head.addView(chips.sortBtn);
-        head.addView(chips.regionBtn);
-        head.addView(groupsBtn);
+        ViewGroup bar = FlowRow.beside(head);
+        bar.addView(chips.sortBtn);
+        bar.addView(chips.regionBtn);
+        bar.addView(groupsBtn);
         center.addView(head);
         center.addView(buildSearchBar());
         chips.link(groupsBtn, searchBtn, searchInput, searchGroupsBtn);
@@ -280,6 +282,8 @@ public class MovieScreen implements Screen {
     }
 
     @Override public boolean onKey(android.view.KeyEvent e) { return rightWrap.getVisibility() != View.VISIBLE && folders.onKey(e); }
+
+    @Override public void onReselect() { if (panelOpen()) closePanel(); }
 
     @Override public boolean onEnter() { folders.enter(); return true; }
 
@@ -957,7 +961,16 @@ public class MovieScreen implements Screen {
         boxLp.leftMargin = Ui.dp(c, 28);
         top.addView(box, boxLp);
 
-        box.addView(Ui.text(c, Lang.t("MOVIE  ·  BACK CLOSES"), 11, Ui.DIM, true));
+        if (Ui.isTelevision(c)) {
+            box.addView(Ui.text(c, Lang.t("MOVIE  ·  BACK CLOSES"), 11, Ui.DIM, true));
+        } else {
+            TextView back = Dialogs.button(c, "‹  " + Lang.t("Back"), false);
+            back.setTag("back");
+            back.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { closePanel(); }
+            });
+            box.addView(back, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(c, 42)));
+        }
         String title = info != null && info.name != null && !info.name.isEmpty()
                 ? info.name : m.name;
         TextView name = Ui.text(c, title, 30, Ui.TEXT, true);
@@ -1009,7 +1022,7 @@ public class MovieScreen implements Screen {
         }
 
         // One row of buttons: Spela · ★ · Trailer · Från början (left/right on the D-pad).
-        LinearLayout actions = Ui.row(c, 0);
+        FlowRow actions = new FlowRow(c, 0);
         final TextView play = Dialogs.button(c, prog != null && prog.position > 5000 ? Lang.t("Continue") : Lang.t("Play"), true);
         play.setTag("play");
         play.setOnClickListener(new View.OnClickListener() {
@@ -1057,7 +1070,7 @@ public class MovieScreen implements Screen {
         });
         actions.addView(playFromStart, actionLp(0));
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         alp.topMargin = Ui.dp(c, 18);
         box.addView(actions, alp);
         addVersions(box, m);

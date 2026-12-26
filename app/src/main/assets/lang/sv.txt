@@ -943,3 +943,7 @@ Support the app => Stöd appen
 The app is free. If you like it you can give any amount you want at: => Appen är gratis. Gillar du den kan du ge valfritt belopp på:
 On a TV: open the address on your phone. OK opens it here. => På TV: öppna adressen i mobilen. OK öppnar den här.
 There is no browser here. Open the address on your phone. => Det finns ingen webbläsare här. Öppna adressen i mobilen.
+Back => Tillbaka
+Tap: play now => Tryck: spela nu
+Close all => Stäng alla
+Press and hold: more choices => Håll fingret kvar: fler val

@@ -147,8 +147,9 @@ public class SeriesScreen implements Screen {
         LinearLayout head = Ui.row(c, 10);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(Ui.icon(c, R.drawable.ic_series, 20, Ui.accent(c)));
-        head.addView(Ui.text(c, Lang.t("Series"), 26, Ui.TEXT, true), new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        boolean tv = Ui.isTelevision(c);
+        head.addView(Ui.text(c, Lang.t("Series"), 26, Ui.TEXT, true), new LinearLayout.LayoutParams(
+                tv ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, tv ? 1 : 0));
         status = Ui.text(c, "", 12, Ui.DIM, false);
         groupsBtn = chip(Lang.t("SHOW GROUPS · ALL"));
         groupsBtn.setOnClickListener(new View.OnClickListener() {
@@ -157,9 +158,10 @@ public class SeriesScreen implements Screen {
         chips = new VodChips(c, "series", chip(""), chip(""), new Runnable() {
             @Override public void run() { applyCategoryFilter(); loadSeries(); }
         });
-        head.addView(chips.sortBtn);
-        head.addView(chips.regionBtn);
-        head.addView(groupsBtn);
+        ViewGroup bar = FlowRow.beside(head);
+        bar.addView(chips.sortBtn);
+        bar.addView(chips.regionBtn);
+        bar.addView(groupsBtn);
         center.addView(head);
         center.addView(buildSearchBar());
         chips.link(groupsBtn, searchBtn, searchInput, searchGroupsBtn);
@@ -279,6 +281,8 @@ public class SeriesScreen implements Screen {
     }
 
     @Override public boolean onKey(android.view.KeyEvent e) { return rightWrap.getVisibility() != View.VISIBLE && folders.onKey(e); }
+
+    @Override public void onReselect() { if (panelOpen()) closePanel(); }
 
     @Override public boolean onEnter() { folders.enter(); return true; }
 
@@ -953,7 +957,16 @@ public class SeriesScreen implements Screen {
         boxLp.leftMargin = Ui.dp(c, 28);
         top.addView(box, boxLp);
 
-        box.addView(Ui.text(c, Lang.t("SERIES  ·  BACK CLOSES"), 11, Ui.DIM, true));
+        if (Ui.isTelevision(c)) {
+            box.addView(Ui.text(c, Lang.t("SERIES  ·  BACK CLOSES"), 11, Ui.DIM, true));
+        } else {
+            TextView back = Dialogs.button(c, "‹  " + Lang.t("Back"), false);
+            back.setTag("back");
+            back.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { closePanel(); }
+            });
+            box.addView(back, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(c, 42)));
+        }
         TextView name = Ui.text(c, info != null && info.name != null && !info.name.isEmpty()
                 ? info.name : s.name, 30, Ui.TEXT, true);
         name.setPadding(0, Ui.dp(c, 6), 0, Ui.dp(c, 6));
@@ -988,7 +1001,7 @@ public class SeriesScreen implements Screen {
                 showDetail(s);
             }
         });
-        LinearLayout actions = Ui.row(c, 0);
+        FlowRow actions = new FlowRow(c, 0);
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
                 Ui.dp(c, 160), Ui.dp(c, 46));
         flp.rightMargin = Ui.dp(c, 10);
@@ -1013,7 +1026,7 @@ public class SeriesScreen implements Screen {
                 ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(c, 46));
         actions.addView(trailerBtn, tlp);
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         alp.topMargin = Ui.dp(c, 16);
         box.addView(actions, alp);
         if (openFocusPending) {

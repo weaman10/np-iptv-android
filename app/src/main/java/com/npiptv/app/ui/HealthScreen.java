@@ -199,14 +199,14 @@ public class HealthScreen implements Screen {
         btnGroups.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { chooseGroups(); }
         });
-        LinearLayout options = Ui.row(c, 8);
-        options.setPadding(0, Ui.dp(c, 8), 0, 0);
+        FlowRow options = new FlowRow(c, 8);
         options.addView(btnPing);
         options.addView(btnTimeout);
         options.addView(btnConc);
         options.addView(btnCap);
         options.addView(btnGroups);
         panel.addView(options);
+        Ui.margins(options, 0, 8, 0, 0);
 
         LinearLayout listHead = Ui.row(c, 8);
         listHead.setPadding(Ui.dp(c, 28), Ui.dp(c, 16), Ui.dp(c, 28), Ui.dp(c, 6));

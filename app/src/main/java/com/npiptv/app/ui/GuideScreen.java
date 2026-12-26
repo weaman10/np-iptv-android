@@ -116,7 +116,8 @@ public class GuideScreen implements Screen {
         status = Ui.text(c, "", 12, Ui.DIM, false);
         status.setSingleLine(true);
         status.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        head.addView(status, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        ViewGroup bar = FlowRow.beside(head);
+        if (bar == head) head.addView(status, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         filterBtn = Ui.text(c, Lang.t("GROUPS"), 12, Ui.accent(c), true);
         Ui.pad(filterBtn, 12, 8, 12, 8);
         filterBtn.setBackground(Ui.ringBg(c, Ui.CARD, Ui.CARD_FOCUS, 7, Ui.LINE));
@@ -124,7 +125,7 @@ public class GuideScreen implements Screen {
         filterBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { chooseGuideGroups(); }
         });
-        head.addView(filterBtn);
+        bar.addView(filterBtn);
         updateGroupsButton();
 
         TextView sectionsBtn = Ui.text(c, Lang.t("SECTIONS"), 12, Ui.accent(c), true);
@@ -137,7 +138,7 @@ public class GuideScreen implements Screen {
         LinearLayout.LayoutParams sblp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sblp.leftMargin = Ui.dp(c, 6);
-        head.addView(sectionsBtn, sblp);
+        bar.addView(sectionsBtn, sblp);
 
         TextView searchBtn = Ui.text(c, Lang.t("SEARCH"), 12, Ui.accent(c), true);
         Ui.pad(searchBtn, 12, 8, 12, 8);
@@ -151,7 +152,7 @@ public class GuideScreen implements Screen {
         LinearLayout.LayoutParams srchLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         srchLp.leftMargin = Ui.dp(c, 6);
-        head.addView(searchBtn, srchLp);
+        bar.addView(searchBtn, srchLp);
 
         womenBtn = Ui.text(c, "", 12, Ui.accent(c), true);
         Ui.pad(womenBtn, 12, 8, 12, 8);
@@ -167,7 +168,8 @@ public class GuideScreen implements Screen {
         LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         wlp.leftMargin = Ui.dp(c, 6);
-        head.addView(womenBtn, wlp);
+        bar.addView(womenBtn, wlp);
+        if (bar != head) bar.addView(status);
         updateWomenButton();
 
         root.addView(head);
