@@ -963,3 +963,5 @@ Data => Dane
 FILTER => FILTR
 Filter => Filtr
 LIVE => NA ŻYWO
+Automatic (by language) => Automatycznie (według języka)
+Show channels from this country first => Najpierw pokazuj kanały z kraju

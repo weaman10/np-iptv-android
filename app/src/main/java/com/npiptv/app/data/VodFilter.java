@@ -95,6 +95,17 @@ public final class VodFilter {
         return out;
     }
 
+    public static List<String> codes() {
+        List<String> out = new ArrayList<>();
+        for (String[] r : REGIONS) out.add(r[0]);
+        return out;
+    }
+
+    public static String label(String code) {
+        for (String[] r : REGIONS) if (r[0].equals(code)) return r[1];
+        return code.toUpperCase(java.util.Locale.ROOT);
+    }
+
     /** One country in the Live-TV folder list. */
     public static final class Folder {
         public final String id, name;

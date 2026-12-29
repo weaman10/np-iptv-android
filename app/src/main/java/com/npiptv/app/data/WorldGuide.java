@@ -59,7 +59,7 @@ public final class WorldGuide {
             "(?i)(?<![a-z])(?:sports?|espn|fs1|fs2|tnt|tsn|golf|tennis|nbc|usa|dazn|bein)(?![a-z])");
     private static final Pattern SPORT_CATEGORY = Pattern.compile(
             "(?i)sport|soccer|football|basketball|hockey|baseball|tennis|golf");
-    private static final int MAX_PROGRAMS = 12000;
+    private static final int MAX_PROGRAMS = 16000;   // Poland has 14 500, its football near the end
 
     /** Prioritised countries first, then the rest in MatchResolver.COUNTRY order. */
     private static final List<String> ORDER = new ArrayList<>();
@@ -73,6 +73,12 @@ public final class WorldGuide {
         for (String code : FILES.keySet()) if (!ORDER.contains(code)) ORDER.add(code);
     }
 
+    /** The viewer's own country is fetched before all others. */
+    private static volatile String home = "se";
+    public static void setHome(String country) { home = country; }
+
+    public static boolean has(String country) { return FILES.containsKey(country); }
+
     private static final long KEEP_BACK_MS = 6L * 3600 * 1000;
     private static final long KEEP_AHEAD_MS = 84L * 3600 * 1000;
     private static final long DISK_TTL_MS = 36L * 3600 * 1000;
@@ -85,6 +91,8 @@ public final class WorldGuide {
     private static final Map<String, Long> failed = new HashMap<>();
     private static final Set<String> queue = new LinkedHashSet<>();
     private static Thread worker;
+    /** Being fetched right now: asking for it again must not start it over. */
+    private static String fetching;
     private static boolean diskRead;
     private static boolean gotNew;
     private static volatile int generation;
@@ -119,7 +127,7 @@ public final class WorldGuide {
             readDisk(app);
             long now = System.currentTimeMillis();
             for (String code : countries) {
-                if (!FILES.containsKey(code)) continue;
+                if (!FILES.containsKey(code) || code.equals(fetching)) continue;
                 Long at = memoryAt.get(code);
                 if (at != null && memory.containsKey(code) && now - at < FRESH_MS) continue;
                 Long bad = failed.get(code);
@@ -136,6 +144,7 @@ public final class WorldGuide {
     }
 
     private static int rank(String code) {
+        if (code.equals(home)) return -1;
         int i = ORDER.indexOf(code);
         return i < 0 ? ORDER.size() : i;
     }
@@ -161,7 +170,7 @@ public final class WorldGuide {
                     String code;
                     boolean fire = false;
                     synchronized (WorldGuide.class) {
-                        code = nextCode();
+                        code = fetching = nextCode();
                         if (code == null) {
                             fire = gotNew;
                             gotNew = false;

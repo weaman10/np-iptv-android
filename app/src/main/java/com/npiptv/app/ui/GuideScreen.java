@@ -95,6 +95,7 @@ public class GuideScreen implements Screen {
     private boolean resolving;
     /** The buttons at the top. */
     private final LinearLayout head;
+    private final TextView countryBtn;
     private int lastCard, lastRow;
     /** Loading before anybody has opened the guide. */
     private boolean warming;
@@ -127,6 +128,19 @@ public class GuideScreen implements Screen {
         });
         bar.addView(filterBtn);
         updateGroupsButton();
+
+        countryBtn = Ui.text(c, "", 12, Ui.accent(c), true);
+        Ui.pad(countryBtn, 12, 8, 12, 8);
+        countryBtn.setBackground(Ui.ringBg(c, Ui.CARD, Ui.CARD_FOCUS, 7, Ui.LINE));
+        Ui.focusable(countryBtn);
+        countryBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { chooseCountry(); }
+        });
+        LinearLayout.LayoutParams cblp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cblp.leftMargin = Ui.dp(c, 6);
+        bar.addView(countryBtn, cblp);
+        updateCountryButton();
 
         TextView sectionsBtn = Ui.text(c, Lang.t("SECTIONS"), 12, Ui.accent(c), true);
         Ui.pad(sectionsBtn, 12, 8, 12, 8);
@@ -567,7 +581,7 @@ public class GuideScreen implements Screen {
         com.npiptv.app.data.Store st = App.get().store;
         return f.date + "|" + f.sportId + "|" + hash + "|" + st.sportGuideGroups() + "|"
                 + st.showWomenMatches() + "|" + st.manualVersion() + "|" + st.hiddenVersion() + "|" + st.seenVersion() + "|"
-                + st.parentalEnabled() + "|" + System.identityHashCode(App.get().source) + "|" + allCategories.size()
+                + st.parentalEnabled() + "|" + st.guideOrder() + "|" + st.homeCountry() + "|" + System.identityHashCode(App.get().source) + "|" + allCategories.size()
                 + "#" + App.get().epg.generation() + "|" + WorldGuide.generation();
     }
 
@@ -744,8 +758,8 @@ public class GuideScreen implements Screen {
 
     private void sortByFilter() {
         final String filter = App.get().store.categoryFilter();
-        if (filter == null || filter.trim().isEmpty()) {
-            return;
+        if (filter == null || filter.trim().isEmpty() || !App.get().store.guideCountry().isEmpty()) {
+            return;   // with a chosen country each match already has its channels in the right order
         }
         final String[] tokens = filter.split("[,;\\s]+");
         final Map<String, Integer> rank = new HashMap<>();
@@ -930,7 +944,8 @@ public class GuideScreen implements Screen {
                     }
                     // The card shows tvmatchen's own broadcaster list. Local
                     // channels are only resolved when the card is clicked.
-                    String channelText = m.broadcasterLabel == null
+                    String own = ownChannels(m);
+                    String channelText = !own.isEmpty() ? own : m.broadcasterLabel == null
                             || m.broadcasterLabel.isEmpty()
                             ? Lang.t("No channel information") : m.broadcasterLabel;
                     String src = m.source == null || m.source.isEmpty()
@@ -1211,6 +1226,48 @@ public class GuideScreen implements Screen {
                         resolveAllMatches();
                     }
                 });
+    }
+
+    private void updateCountryButton() {
+        countryBtn.setText(Lang.t("COUNTRY · ") + com.npiptv.app.data.VodFilter.label(App.get().store.homeCountry())
+                .toUpperCase(java.util.Locale.getDefault()));
+    }
+
+    /** Whose channels are listed first: by language, or one of the countries with a TV schedule of their own. */
+    private void chooseCountry() {
+        final List<String> codes = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        codes.add("");
+        labels.add(Lang.t("Automatic (by language)"));
+        // The countries in the viewer's own list on top.
+        java.util.Set<String> mine = new java.util.LinkedHashSet<>();
+        for (String[] o : com.npiptv.app.data.VodFilter.options(allCategories)) mine.add(o[0]);
+        mine.addAll(com.npiptv.app.data.VodFilter.codes());
+        for (String code : mine) {
+            if (!WorldGuide.has(code)) continue;
+            codes.add(code);
+            labels.add(com.npiptv.app.data.VodFilter.label(code));
+        }
+        int now = Math.max(0, codes.indexOf(App.get().store.guideCountry()));
+        labels.set(now, "✓  " + labels.get(now));
+        Dialogs.choose(c, Lang.t("Show channels from this country first"), labels.toArray(new String[0]), new Dialogs.Pick() {
+            @Override public void pick(int index, String value) {
+                App.get().store.setGuideCountry(codes.get(index));
+                updateCountryButton();
+                resolveAllMatches();
+            }
+        });
+    }
+
+    /** The match list names Swedish broadcasters: with another home country the card shows the viewer's own channels. */
+    private String ownChannels(FootballFeed.Match m) {
+        List<MatchResolver.Hit> hits = matchHits.get(m.key());
+        if (hits == null || "se".equals(App.get().store.homeCountry())) return "";
+        StringBuilder sb = new StringBuilder();
+        for (MatchResolver.Hit h : hits.subList(0, Math.min(3, hits.size()))) {
+            if (h.score >= MatchResolver.LIKELY) sb.append(sb.length() == 0 ? "" : ", ").append(h.channel.name);
+        }
+        return sb.toString();
     }
 
     private void chooseSections() {

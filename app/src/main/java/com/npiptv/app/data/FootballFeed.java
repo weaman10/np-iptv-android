@@ -472,7 +472,7 @@ public final class FootballFeed {
                     || w.equals("feminine") || w.equals("feminina") || w.equals("dames")
                     || w.equals("kvinder") || w.equals("kvindeligaen")
                     || w.equals("naisten") || w.equals("naiset") || w.equals("kvinner")
-                    || w.equals("toppserien")) return true;
+                    || w.equals("toppserien") || w.equals("kobiet")) return true;
         }
         return false;
     }

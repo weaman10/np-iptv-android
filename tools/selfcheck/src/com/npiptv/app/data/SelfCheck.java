@@ -25,6 +25,37 @@ public final class SelfCheck {
         return b.toString().translateEscapes();
     }
 
+    /** Titles as the Polish schedule writes them, and the home country first. */
+    private static void polishGuide() {
+        long t = System.currentTimeMillis() + 3600_000L, end = t + 2 * 3600_000L;
+        String[][] cases = {
+                {"FC Bayern München", "AC Milan", "Piłka nożna: Liga Mistrzów UEFA - mecz: Bayern Monachium - AC Milan", "1"},
+                {"Lecce", "Inter", "Liga włoska - mecz: US Lecce - Inter Mediolan", "1"},
+                {"Marseille", "Levski Sofia", "Piłka nożna: Liga Europy UEFA - mecz: Olympique Marsylia - PFK Lewski Sofia", "1"},
+                {"Atletico Madrid", "Sevilla", "Liga hiszpańska - mecz: Atletico Madryt - Sevilla FC", "1"},
+                {"Sverige", "Tyskland", "Piłka nożna - mecz: Szwecja - Niemcy", "1"},
+                {"Sverige", "Tyskland", "Koszykówka mężczyzn - mecz: Szwecja - Niemcy", ""},
+                {"Sverige", "Tyskland", "Piłka nożna kobiet - mecz: Szwecja - Niemcy", ""},
+                {"Real Madrid", "Sevilla", "Liga hiszpańska - mecz: Atletico Madryt - Sevilla FC", ""}};
+        for (String[] one : cases) {
+            FootballFeed.Match m = new FootballFeed.Match();
+            m.home = one[0]; m.away = one[1]; m.title = one[0] + " - " + one[1];
+            m.league = ""; m.sportId = 1; m.start = t; m.end = end;
+            m.broadcasters.add("TV4 Fotboll");
+            for (String home : new String[]{"se", "pl"}) {
+                MatchResolver r = new MatchResolver(Arrays.asList(m), null);
+                r.setHome(home);
+                r.setOrder(MatchResolver.order("", "", home));
+                r.addForeign(Arrays.asList(prog("pl", "CANAL+ Sport 2 HD", one[2], t, end)));
+                for (String n : new String[]{"SE| TV4 Fotboll UHD", "PL| CANAL+ SPORT 2 FHD", "Canal+ Sport 2"}) r.visit(ch(n), "", null);
+                StringBuilder got = new StringBuilder();
+                for (MatchResolver.Hit h : r.finish(null).get(m.key())) got.append(h.channel.name.substring(0, 2)).append(' ');
+                String want = one[3].isEmpty() ? "SE " : home.equals("pl") ? "PL Ca SE " : "SE PL ";
+                ok(want.equals(got.toString()), "polsk tablå, " + home + ", " + one[2] + ": " + got);
+            }
+        }
+    }
+
     /** Moving a channel in rows 10 20 30 40 (a b c d): the row numbers stay, the channels change places. */
     private static void rowMove() {
         String[][] cases = {{"a", "c", "true", "bcad"}, {"a", "c", "false", "bacd"}, {"d", "b", "true", "abdc"},
@@ -339,6 +370,7 @@ public final class SelfCheck {
     public static void main(String[] a) throws Exception {
         languages();
         rowMove();
+        polishGuide();
         hosts();
         lands();
         picture();
@@ -668,7 +700,7 @@ public final class SelfCheck {
 
         // Order: the filter's countries, then Swedish, British, American; best picture first.
         {
-            ok("[uk, se, us]".equals(MatchResolver.order("UK, SE").toString()), "filtrets ordning");
+            ok("[uk, se, us]".equals(MatchResolver.order("", "UK, SE", "se").toString()), "filtrets ordning");
             FootballFeed.Match m = match(903, 1, "Arsenal", "Chelsea", "Premier League", at(16, 0), "V Sport 1");
             MatchResolver r = new MatchResolver(Arrays.asList(m), null);
             for (String n : new String[]{"US: Arsenal vs Chelsea 4K", "UK: Arsenal vs Chelsea HD", "SE: V Sport 1 HD",
@@ -686,7 +718,9 @@ public final class SelfCheck {
             ok(seen.finish(null).get(m.key()).get(0).channel == fhd, "verklig bild före namnet");
             ok(MatchResolver.stillTrue(0, 11 * 3600_000L) && !MatchResolver.stillTrue(0, 13 * 3600_000L), "mätningen gäller i 12 timmar");
 
-            List<String> o = MatchResolver.order("");
+            ok("[pl, uk, se, us]".equals(MatchResolver.order("pl", "UK, SE", "pl").toString())
+                    && "[pl, se, uk, us]".equals(MatchResolver.order("", "", "pl").toString()), "valt land och språkets land först");
+            List<String> o = MatchResolver.order("", "", "se");
             ok(MatchResolver.likelyGroup("SE| UNDERHÅLLNING", o, "football") && MatchResolver.likelyGroup("UK| SPORTS", o, "football"), "troliga grupper");
             ok(!MatchResolver.likelyGroup("UK| MOVIES", o, "football") && !MatchResolver.likelyGroup("PL| SPORT", o, "football")
                     && !MatchResolver.likelyGroup("SE| HOCKEY", o, "football"), "otroliga grupper");

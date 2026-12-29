@@ -50,7 +50,7 @@ public final class MatchActions {
         com.npiptv.app.data.Store st = App.get().store;
         return st.healthAccount() + "|" + st.sportGuideGroups() + "|" + st.showWomenMatches() + "|"
                 + st.parentalEnabled() + "|" + st.tidyList() + "|" + st.hidden("live").keySet().hashCode() + "|"
-                + st.hidden("cat").keySet().hashCode();
+                + st.hidden("cat").keySet().hashCode() + "|" + st.guideOrder() + "|" + st.homeCountry();
     }
 
     private static java.io.File savedFile(int sport) {
@@ -157,8 +157,13 @@ public final class MatchActions {
                                                         final MatchResolver.Groups groups, java.util.Set<String> usual,
                                                         Early early) throws Exception {
         final MatchResolver r = new MatchResolver(matches, App.get().epg);
-        List<String> order = MatchResolver.order(App.get().store.categoryFilter());
+        List<String> order = App.get().store.guideOrder();
+        String home = App.get().store.homeCountry();
         r.setOrder(order);
+        r.setHome(home);
+        WorldGuide.setHome(home);
+        // The Swedish channels are in the match list already; another home country has only its own schedule.
+        if (!"se".equals(home)) WorldGuide.ensure(App.get(), java.util.Collections.singleton(home));
         r.setSeen(App.get().store.seenHeights());
         java.util.Set<String> disciplines = new java.util.LinkedHashSet<>(), american = new java.util.LinkedHashSet<>();
         java.text.SimpleDateFormat day = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US);

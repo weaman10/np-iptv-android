@@ -248,6 +248,19 @@ public final class Store {
         sp.edit().putString(own("favorite_order"), new JSONArray(ids).toString()).apply();
     }
 
+    /** Country whose channels come first in the sports guide, "" = by language. */
+    public String guideCountry() { return sp.getString("guide_country", ""); }
+    public void setGuideCountry(String code) { sp.edit().putString("guide_country", code).apply(); }
+
+    /** The same, never empty. The matches come from a Swedish site, so Sweden unless something else is known. */
+    public String homeCountry() {
+        String chosen = guideCountry();
+        return !chosen.isEmpty() ? chosen : "pl".equals(Lang.current()) ? "pl" : "se";
+    }
+
+    /** Countries in the order the sports guide lists their channels. */
+    public List<String> guideOrder() { return MatchResolver.order(guideCountry(), categoryFilter(), homeCountry()); }
+
     /* ---------------- own channel numbers ---------------- */
 
     /** Off: the number keys only know the provider's numbers. */

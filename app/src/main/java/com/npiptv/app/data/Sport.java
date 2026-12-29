@@ -187,26 +187,26 @@ public final class Sport {
     private static String namedSport(String s) {
         if (s.isEmpty()) return null;
         if (contains(s, "ishockey", "hockey", "nhl", "shl", "liiga", "khl", "allsvenskan hockey",
-                "champions hockey", "hockeyallsvenskan", "sdhl")) return "hockey";
-        if (contains(s, "basket", "basketball", "nba", "euroleague", "eurobasket", "wnba", "basketligan")) return "basket";
+                "champions hockey", "hockeyallsvenskan", "sdhl", "hokej")) return "hockey";
+        if (contains(s, "basket", "basketball", "nba", "euroleague", "eurobasket", "wnba", "basketligan", "koszykowka")) return "basket";
         if (contains(s, "tennis", "atp", "wta", "wimbledon", "roland garros", "us open tennis",
-                "australian open")) return "tennis";
+                "australian open", "tenis")) return "tennis";
         if (contains(s, "formel 1", "formula 1", "f1", "motogp", "nascar", "rally", "wrc",
-                "indycar", "supercars", "speedway")) return "motorsport";
+                "indycar", "supercars", "speedway", "zuzel")) return "motorsport";
         if (contains(s, "golf", "pga", "lpga", "ryder cup", "dp world tour")) return "golf";
-        if (contains(s, "handboll", "handball", "handbold", "handbal", "handbollsligan", "ehf")) return "handball";
-        if (contains(s, "nfl", "american football", "amerikansk fotboll", "super bowl", "ncaa football"))
+        if (contains(s, "handboll", "handball", "handbold", "handbal", "handbollsligan", "ehf", "pilka reczna")) return "handball";
+        if (contains(s, "nfl", "american football", "amerikansk fotboll", "super bowl", "ncaa football", "futbol amerykanski"))
             return "amfootball";
-        if (contains(s, "boxning", "boxing", "mma", "ufc", "bellator", "kickboxning")) return "boxing";
+        if (contains(s, "boxning", "boxing", "mma", "ufc", "bellator", "kickboxning", "boks")) return "boxing";
         if (contains(s, "bandy", "elitserien bandy")) return "bandy";
         if (contains(s, "innebandy", "floorball", "ssl innebandy")) return "innebandy";
         if (contains(s, "futsal")) return "futsal";
-        if (contains(s, "friidrott", "athletics", "diamond league")) return "friidrott";
+        if (contains(s, "friidrott", "athletics", "diamond league", "lekkoatletyka")) return "friidrott";
         if (contains(s, "rugby")) return "rugby";
         if (contains(s, "darts", "pdc")) return "darts";
-        if (contains(s, "cykel", "cycling", "tour de france", "vuelta", "giro")) return "cykel";
+        if (contains(s, "cykel", "cycling", "tour de france", "vuelta", "giro", "kolarstwo")) return "cykel";
         if (contains(s, "skidor", "skidskytte", "alpint", "langdskidor", "vintersport",
-                "skridskor", "backhoppning", "slalom", "storslalom", "super g", "langdakning", "biathlon")) return "vintersport";
+                "skridskor", "backhoppning", "slalom", "storslalom", "super g", "langdakning", "biathlon", "skoki narciarskie", "biegi narciarskie", "narciarstwo")) return "vintersport";
         if (contains(s, "hast", "ridsport", "hoppning", "galopp")) return "hastsport";
         if (contains(s, "trav", "atg")) return "trav";
         if (contains(s, "simning", "swimming")) return "simning";

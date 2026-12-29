@@ -963,3 +963,5 @@ Data => Data
 FILTER => FILTER
 Filter => Filter
 LIVE => LIVE
+Automatic (by language) => Automatiskt (efter språk)
+Show channels from this country first => Visa kanaler från det här landet först

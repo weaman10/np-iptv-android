@@ -107,14 +107,15 @@ public final class MatchResolver {
     /** Country of the channels that are only suggestions. */
     private final Map<String, String> suggestedFrom = new HashMap<>();
 
-    /** The countries named in the viewer's group filter first ("UK, SE"), then Swedish, British, American. */
-    public static List<String> order(String filter) {
+    /** The chosen country first, then those in the viewer's group filter ("UK, SE"), the home country, Swedish, British, American. */
+    public static List<String> order(String chosen, String filter, String home) {
         Set<String> out = new LinkedHashSet<>();
+        if (!chosen.isEmpty()) out.add(chosen);
         for (String w : Util.normUncached(filter).split(" ")) {
             String c = COUNTRY.get(w);
             if (c != null) out.add(c);
         }
-        Collections.addAll(out, "se", "uk", "us");
+        Collections.addAll(out, home, "se", "uk", "us");
         return new ArrayList<>(out);
     }
 
@@ -122,6 +123,10 @@ public final class MatchResolver {
     public void useGuide(boolean on) { useGuide = on; }
 
     public void setOrder(List<String> countries) { order = countries; }
+
+    /** Channels without a country tag are believed to come from here. */
+    private String home = "se";
+    public void setHome(String country) { home = country; }
 
     private static final Pattern SPORTY = Pattern.compile("sport|\\b(?:ppv|events?|viaplay|dazn|espn|c more|sky|tnt)\\b");
 
@@ -402,7 +407,7 @@ public final class MatchResolver {
             } else if (country.equals(f.country)) {
                 score = f.e.score;
             } else if (country.isEmpty()) {
-                score = FOREIGN;
+                score = home.equals(f.country) ? f.e.score : FOREIGN;
             } else continue;
             add(f.e.item, ch, score, f.e.why, groups, country.isEmpty() ? f.country : country);
         }
@@ -646,7 +651,7 @@ public final class MatchResolver {
                 {"no", "nor", "norway", "norge"}, {"dk", "den", "denmark", "danmark"},
                 {"fi", "fin", "finland", "suomi"}, {"us", "usa"}, {"ca", "canada"},
                 {"uk", "gb", "britain", "england"}, {"de", "germany"}, {"nl", "netherlands"},
-                {"fr", "france"}, {"es", "spain"}, {"it", "italy"}, {"pl", "poland"}, {"tr", "turkey"},
+                {"fr", "france"}, {"es", "spain"}, {"it", "italy"}, {"pl", "poland", "polska", "polish"}, {"tr", "turkey"},
                 {"pt", "portugal"}, {"ar", "arabic", "arab"}, {"au", "australia"}, {"br", "brazil"},
                 {"gr", "greece"}, {"mx", "mexico"}, {"za", "south africa"}};
         for (String[] group : all) for (String w : group) COUNTRY.put(w, group[0]);
