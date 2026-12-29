@@ -323,7 +323,7 @@ public final class Dialogs {
         e.setTextColor(Ui.TEXT);
         e.setTextSize(16);
         e.setInputType(numeric
-                ? InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD
+                ? InputType.TYPE_CLASS_NUMBER
                 : InputType.TYPE_CLASS_TEXT);
         e.setBackground(Ui.stateBg(c, Ui.BG_SOFT, Ui.CARD, 9, Ui.LINE, 1));
         e.setPadding(Ui.dp(c, 12), Ui.dp(c, 8), Ui.dp(c, 12), Ui.dp(c, 8));

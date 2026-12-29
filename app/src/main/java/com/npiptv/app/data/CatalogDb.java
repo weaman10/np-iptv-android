@@ -1021,6 +1021,54 @@ public final class CatalogDb extends SQLiteOpenHelper {
         }
     }
 
+    /**
+     * Puts a channel right after (or before) another one. Only rows of {@code groups} (null = all) change
+     * row numbers, so everything that reads in row order - pages, zapping - follows. False when a channel is gone.
+     */
+    public boolean moveLive(String profile, List<String> groups, String id, String anchor, boolean after) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            long a = rowOf(db, profile, id), b = rowOf(db, profile, anchor);
+            if (a < 0 || b < 0 || a == b) return false;
+            List<Long> rows = rowsBetween(db, profile, groups, a, b);
+            // The provider has moved one of them to another group since.
+            if (!rows.contains(a) || !rows.contains(b)) rows = rowsBetween(db, profile, null, a, b);
+            android.database.sqlite.SQLiteStatement up = db.compileStatement("UPDATE live SET rowid=? WHERE rowid=?");
+            try {
+                for (long[] s : RowMove.steps(rows, a < b, after)) {
+                    up.bindLong(1, s[1]);
+                    up.bindLong(2, s[0]);
+                    up.executeUpdateDelete();
+                }
+            } finally { up.close(); }
+            db.setTransactionSuccessful();
+            return true;
+        } finally { db.endTransaction(); }
+    }
+
+    private static long rowOf(SQLiteDatabase db, String profile, String id) {
+        Cursor c = db.rawQuery("SELECT rowid FROM live WHERE profile=? AND sid=?", new String[]{profile, id});
+        try { return c.moveToFirst() ? c.getLong(0) : -1; } finally { c.close(); }
+    }
+
+    private static List<Long> rowsBetween(SQLiteDatabase db, String profile, List<String> groups, long a, long b) {
+        List<String> args = new ArrayList<>();
+        String where = pageWhere(profile, groups, null, Math.min(a, b) - 1, args) + " AND rowid<=?";
+        args.add(String.valueOf(Math.max(a, b)));
+        List<Long> out = new ArrayList<>();
+        Cursor c = db.query("live", new String[]{"rowid"}, where, args.toArray(new String[0]), null, null, "rowid ASC");
+        try { while (c.moveToNext()) out.add(c.getLong(0)); } finally { c.close(); }
+        return out;
+    }
+
+    /** After an import: the viewer's own order, one move at a time. */
+    void applyMoves(String profile, List<Store.Move> moves) {
+        try {
+            for (Store.Move m : moves) moveLive(profile, m.groups, m.id, m.anchor, m.after);
+        } catch (Exception e) { com.npiptv.app.App.logError("channel order", e); }   // the list works without it
+    }
+
     /** Cleans the stored list, or shows it as it came when the setting is off. True when rows changed. */
     boolean tidy(String profile, List<Models.Category> cats) {
         Store store = Store.get(com.npiptv.app.App.get());

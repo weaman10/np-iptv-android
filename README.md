@@ -21,7 +21,8 @@ A free, open source IPTV player for Android TV, tablets and phones. Built for th
 - **Channel test** that finds broken and slow channels
 - **Backup hosts** and your own HTTP or SOCKS5 proxy
 - Parental lock, seven themes, backup and restore over the home network
-- English and Swedish
+- English, Swedish and Polish
+- Your own channel order, and your own numbers for favourite channels
 
 ## Install
 
@@ -57,7 +58,7 @@ The app is plain Java with views built in code: `data/` holds sources, database 
 
 ## Add a language
 
-1. Copy `app/src/main/assets/lang/sv.txt` to for example `de.txt` and translate the right side of each `English => translation` line. Keep `\n`, and leave out anything after `##` in the translation.
+1. Copy `app/src/main/assets/lang/sv.txt` to for example `de.txt` and translate the right side of each `English => translation` line. Keep `\n`, and leave out anything after `##` in the translation. Words after a number can have three forms, `one|few|many` (see `pl.txt`).
 2. Add `{"de", "Deutsch"}` to `ALL` in [`Lang.java`](app/src/main/java/com/npiptv/app/Lang.java).
 3. Run `bash scripts/selfcheck.sh`. It lists every text that is missing.
 

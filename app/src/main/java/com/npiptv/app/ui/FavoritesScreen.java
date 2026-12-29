@@ -263,13 +263,20 @@ public class FavoritesScreen implements Screen {
         });
     }
 
-    /** The favourites arrive in id order; show them by name. */
+    /** The favourites arrive in id order; show them by name, and the channels in the order the viewer gave them. */
     private void sortByName() {
         java.util.Collections.sort(channels, new java.util.Comparator<Models.Channel>() {
             @Override public int compare(Models.Channel a, Models.Channel b) {
                 return String.CASE_INSENSITIVE_ORDER.compare(
                         a.name == null ? "" : a.name, b.name == null ? "" : b.name);
             }
+        });
+        final java.util.Map<String, Integer> place = new java.util.HashMap<>();
+        for (String id : App.get().store.favoriteOrder()) place.put(id, place.size());
+        // Stable: favourites added since the last move come last, by name.
+        java.util.Collections.sort(channels, new java.util.Comparator<Models.Channel>() {
+            @Override public int compare(Models.Channel a, Models.Channel b) { return Integer.compare(at(a), at(b)); }
+            private int at(Models.Channel ch) { Integer i = place.get(ch.id); return i == null ? Integer.MAX_VALUE : i; }
         });
         java.util.Collections.sort(movies, new java.util.Comparator<Models.Movie>() {
             @Override public int compare(Models.Movie a, Models.Movie b) {
@@ -293,7 +300,30 @@ public class FavoritesScreen implements Screen {
         return r.type + ":" + id;
     }
 
+    private void startMove(Row r) {
+        int live = 0;
+        for (Row x : rows) if ("live".equals(x.type)) live++;   // they come first, also under "All"
+        final int count = live;
+        MoveMode.start((android.app.Activity) c, list, rows.indexOf(r), r.title, new MoveMode.Host() {
+            @Override public int size() { return count; }
+            @Override public void move(int from, int to) {
+                rows.add(to, rows.remove(from));
+                adapter.notifyItemMoved(from, to);
+            }
+            @Override public void save(int from, int to) {
+                // Placed by its neighbour, so favourites that are not shown (hidden groups) keep their places.
+                Object moved = rows.get(to).ref, next = rows.get(to > 0 ? to - 1 : 1).ref;
+                channels.remove(moved);
+                channels.add(channels.indexOf(next) + (to > 0 ? 1 : 0), (Models.Channel) moved);
+                List<String> ids = new ArrayList<>();
+                for (Models.Channel ch : channels) ids.add(ch.id);
+                App.get().store.setFavoriteOrder(ids);
+            }
+        });
+    }
+
     private void rebuild() {
+        MoveMode.stop();
         // Which row (and whether its ★) had focus before the list changes.
         int focusPos = -1;
         boolean focusStar = false;
@@ -319,14 +349,16 @@ public class FavoritesScreen implements Screen {
         java.util.Set<String> hiddenCats = App.get().store.hidden("cat").keySet();
         boolean parental = App.get().store.parentalEnabled();
         if ("all".equals(filter) || "live".equals(filter)) {
+            java.util.Map<String, String> own = App.get().store.ownNumbers();
             for (Models.Channel ch : channels) {
+                String num = own.containsKey(ch.id) ? own.get(ch.id) : ch.num;
                 if (hiddenLive.contains(ch.id)) continue;
                 if (hiddenCats.contains(ch.group) || parental && adult.contains("live:" + ch.group)) continue;
                 if (!favs.contains("live:" + ch.id)) continue;
                 Row r = new Row();
                 r.type = "live";
                 r.title = ch.name;
-                r.sub = Lang.t("Live TV") + (ch.num == null || ch.num.isEmpty() ? "" : Lang.t("  ·  Channel ") + ch.num);
+                r.sub = Lang.t("Live TV") + (num == null || num.isEmpty() ? "" : Lang.t("  ·  Channel ") + num);
                 r.logo = ch.logo;
                 r.ref = ch;
                 rows.add(r);
@@ -389,7 +421,7 @@ public class FavoritesScreen implements Screen {
         } else adapter.notifyDataSetChanged();
 
         status.setText(!loaded ? Lang.t("Loading favourites…")
-                : (rows.isEmpty() ? Lang.t("No favourites yet") : rows.size() + (rows.size() == 1 ? Lang.t(" favourite") : Lang.t(" favourites"))));
+                : (rows.isEmpty() ? Lang.t("No favourites yet") : rows.size() + (rows.size() == 1 ? Lang.t(" favourite") : Lang.n(rows.size(), " favourites"))));
         if (target >= 0) {
             final int pos = target;
             final boolean star = focusStar;
@@ -447,7 +479,9 @@ public class FavoritesScreen implements Screen {
                 rebuild();
                 if (rows.isEmpty()) Ui.focusFirst(root);
             }
-        }, null);
+        }, null, App.get().store.favoriteCount("live") < 2 ? null : new Runnable() {
+            @Override public void run() { startMove(r); }
+        });
     }
 
     private void open(Row r) {

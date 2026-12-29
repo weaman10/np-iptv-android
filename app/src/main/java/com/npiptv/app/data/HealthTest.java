@@ -132,7 +132,7 @@ public final class HealthTest {
         if (slots() == 0) return Lang.t("waiting while you watch");
         if (System.currentTimeMillis() < busyUntil) return Lang.t("the server is busy, slowing down");
         return !store.healthPing() && maxStreams > 0 && maxStreams < store.healthConcurrency()
-                ? Lang.t("the account allows ") + maxStreams + (maxStreams == 1 ? Lang.t(" stream") : Lang.t(" streams")) : "";
+                ? Lang.t("the account allows ") + maxStreams + (maxStreams == 1 ? Lang.t(" stream") : Lang.n(maxStreams, " streams")) : "";
     }
 
     /** How many channels may be probed right now. */

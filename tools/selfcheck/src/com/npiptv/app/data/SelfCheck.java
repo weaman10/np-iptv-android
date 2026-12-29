@@ -25,19 +25,42 @@ public final class SelfCheck {
         return b.toString().translateEscapes();
     }
 
+    /** Moving a channel in rows 10 20 30 40 (a b c d): the row numbers stay, the channels change places. */
+    private static void rowMove() {
+        String[][] cases = {{"a", "c", "true", "bcad"}, {"a", "c", "false", "bacd"}, {"d", "b", "true", "abdc"},
+                {"d", "a", "false", "dabc"}, {"a", "b", "false", "abcd"}, {"b", "a", "true", "abcd"}, {"b", "c", "true", "acbd"}};
+        for (String[] one : cases) {
+            java.util.TreeMap<Long, String> rows = new java.util.TreeMap<>();
+            for (int i = 0; i < 4; i++) rows.put(10L * (i + 1), "abcd".substring(i, i + 1));
+            long from = 10L * ("abcd".indexOf(one[0]) + 1), to = 10L * ("abcd".indexOf(one[1]) + 1);
+            List<Long> between = new ArrayList<>(rows.subMap(Math.min(from, to), true, Math.max(from, to), true).keySet());
+            for (long[] s : RowMove.steps(between, from < to, Boolean.parseBoolean(one[2]))) {
+                ok(!rows.containsKey(s[1]), "flytta: raden är ledig");
+                rows.put(s[1], rows.remove(s[0]));
+            }
+            ok(one[3].equals(String.join("", rows.values())), "flytta " + String.join(" ", one) + ": " + rows);
+        }
+    }
+
     /** Every text in the code exists in every language file, and nothing is left over. Leaves the app in Swedish. */
     private static void languages() throws Exception {
         java.util.Set<String> used = new java.util.TreeSet<>();
-        java.util.regex.Pattern call = java.util.regex.Pattern.compile("(?:Lang\\.t|\\bjs)\\(\"((?:[^\"\\\\]|\\\\.)*)\"\\)");
+        java.util.regex.Pattern call = java.util.regex.Pattern.compile("(?:Lang\\.t\\(|\\bjs\\(|Lang\\.(n)\\([^\"\\n]*, )\"((?:[^\"\\\\]|\\\\.)*)\"\\)");
+        java.util.Set<String> counted = new java.util.TreeSet<>(), plain = new java.util.TreeSet<>();
         List<java.nio.file.Path> files;
         try (java.util.stream.Stream<java.nio.file.Path> all = java.nio.file.Files.walk(java.nio.file.Paths.get("app/src/main/java"))) {
             files = all.filter(f -> f.toString().endsWith(".java")).collect(java.util.stream.Collectors.toList());
         }
         for (java.nio.file.Path f : files) {
             java.util.regex.Matcher m = call.matcher(new String(java.nio.file.Files.readAllBytes(f), "UTF-8"));
-            while (m.find()) used.add(unescape(m.group(1)).replaceAll("^ +| +$", ""));
+            while (m.find()) {
+                String key = unescape(m.group(2)).replaceAll("^ +| +$", "");
+                used.add(key);
+                (m.group(1) == null ? plain : counted).add(key);
+            }
         }
         ok("Slow 3".equals(Lang.t("Slow##count ") + 3) && " a ".equals(Lang.t(" a ")), "engelska: märket syns inte");
+        Map<String, String> swedish = null;
         for (String[] l : Lang.ALL) {
             if (l[0].equals("en")) continue;
             Map<String, String> words;
@@ -49,8 +72,25 @@ public final class SelfCheck {
             old.removeAll(used);
             ok(missing.isEmpty(), l[0] + " saknar: " + missing);
             ok(old.isEmpty(), l[0] + " har kvar: " + old);
-            if (l[0].equals("sv")) Lang.use("sv", words);
+            for (Map.Entry<String, String> w : words.entrySet()) {
+                if (w.getKey().startsWith("Searching|") || w.getKey().contains("|SE|")) continue;   // not forms of a word
+                int forms = w.getValue().split("\\|", -1).length;
+                boolean word = counted.contains(w.getKey()) && !plain.contains(w.getKey());
+                ok(forms == 1 || word && forms == 3, l[0] + ", tre former visas bara efter en siffra: " + w.getKey());
+                ok(!word || !l[0].equals("pl") || forms == 3, "pl saknar former: " + w.getKey());
+            }
+            if (l[0].equals("pl")) {
+                Lang.use("pl", words);
+                String[] want = {"0 kanałów", "1 kanał", "2 kanały", "5 kanałów", "12 kanałów", "21 kanałów", "22 kanały", "112 kanałów"};
+                for (String one : want) {
+                    int n = Integer.parseInt(one.split(" ")[0]);
+                    ok(one.equals(n + Lang.n(n, " channels")), "polska: " + one);
+                }
+            }
+            if (l[0].equals("sv")) swedish = words;
         }
+        Lang.use("sv", swedish);
+        ok("5 kanaler".equals(5 + Lang.n(5, " channels")), "svenska: samma ord efter alla siffror");
         ok("  ·  NU".equals(Lang.t("  ·  NOW")) && "Långsamma 3".equals(Lang.t("Slow##count ") + 3), "svenska: mellanslag och märke");
     }
 
@@ -298,6 +338,7 @@ public final class SelfCheck {
 
     public static void main(String[] a) throws Exception {
         languages();
+        rowMove();
         hosts();
         lands();
         picture();

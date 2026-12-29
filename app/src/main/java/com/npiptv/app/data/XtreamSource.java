@@ -563,6 +563,7 @@ public final class XtreamSource implements Source {
                 // An empty answer must not replace the saved list.
                 if (db.count(cacheKey, "live") == 0) throw new java.io.IOException(Lang.t("The server sent no channels."));
                 try { tidy(); } catch (Exception e) { App.logError("tidy", e); }   // the list works without it
+                db.applyMoves(cacheKey, App.get().store.channelMoves(p));
                 db.mark(cacheKey, "live");
                 db.commitBulk();
             } finally {
@@ -844,6 +845,12 @@ public final class XtreamSource implements Source {
         if (servedStale(db, "series")) refreshLater(db, "series");
         else if (!db.isFresh(cacheKey, "series")) syncSeries(db);
         return db.seriesPage(cacheKey, categoryId, limit, offset);
+    }
+
+    @Override public boolean moveLive(Store.Move move) {
+        // Saved first: an import that ends in between then has it too, and doing it twice changes nothing.
+        App.get().store.addChannelMove(p, move);
+        return CatalogDb.get(App.get()).moveLive(cacheKey, move.groups, move.id, move.anchor, move.after);
     }
 
     @Override public List<Models.Channel> liveByIds(List<String> ids) throws Exception {

@@ -715,11 +715,11 @@ public class GuideScreen implements Screen {
         if (feed == null) ensureFootballFeed();
         sortByFilter();
 
-        String word = Sport.channelWord(sportId);
+        String word = Sport.channelWord(sportId, channels.size());
         status.setText(feed == null && feedLoading ? Lang.t("Loading matches…")
                 : resolving && channels.isEmpty() ? Lang.t("Finding channels…") : channels.isEmpty()
                 ? Lang.t("No ") + word + Lang.t(" right now")
-                : channels.size() + " " + (channels.size() == 1 ? word.replace(Lang.t("channels"), Lang.t("channel")) : word) + (resolving ? Lang.t("  ·  updating…") : ""));
+                : channels.size() + " " + (channels.size() == 1 ? word.replace(Lang.n(2, "channels"), Lang.t("channel")) : word) + (resolving ? Lang.t("  ·  updating…") : ""));
         ensureEpg();
         refreshTopMatches();
         if (rowAdapter == null) {
@@ -1298,12 +1298,12 @@ public class GuideScreen implements Screen {
         String label = Sport.label(id);
         final List<Models.Channel> list = sportChannels(id);
         if (list.isEmpty()) {
-            Dialogs.info(c, label, id.equals(sportId) ? Lang.t("No ") + Sport.channelWord(id) + Lang.t(" right now.")
+            Dialogs.info(c, label, id.equals(sportId) ? Lang.t("No ") + Sport.channelWord(id, 0) + Lang.t(" right now.")
                     : Lang.t("Open ") + label + Lang.t(" first to load the channels."));
             return;
         }
         Dialogs.choose(c, label, new String[]{
-                Lang.t("Test ") + list.size() + (list.size() == 1 ? Lang.t(" channel") : Lang.t(" channels"))
+                Lang.t("Test ") + list.size() + (list.size() == 1 ? Lang.t(" channel") : Lang.n(list.size(), " channels"))
         }, new Dialogs.Pick() {
             @Override public void pick(int index, String value) {
                 if (index == 0) startHealthTest(list);
@@ -1328,7 +1328,7 @@ public class GuideScreen implements Screen {
                 HealthTest test = HealthTest.get(c);
                 if (test.startSubset(list)) {
                     Dialogs.info(c, Lang.t("Channel test started"), Lang.t("Testing ") + list.size()
-                            + Lang.t(" channels in the background. Open Channel test for progress."));
+                            + Lang.n(list.size(), " channels in the background. Open Channel test for progress."));
                 } else {
                     Dialogs.info(c, Lang.t("Channel test"), Lang.t("A test is already running. Cancel it first in Channel test."));
                 }

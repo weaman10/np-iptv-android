@@ -369,7 +369,7 @@ public class SetupScreen {
                 HealthTest.get(c).stop();
                 App.get().store.addProfile(p);
                 status.setTextColor(Ui.OK);
-                status.setText(Lang.t("Connected – ") + (value == null ? 0 : value) + Lang.t(" groups."));
+                status.setText(Lang.t("Connected – ") + (value == null ? 0 : value) + Lang.n((value == null ? 0 : value), " groups."));
                 listener.onReady();
             }
         });

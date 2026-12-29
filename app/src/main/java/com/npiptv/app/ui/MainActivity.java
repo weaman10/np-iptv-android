@@ -61,7 +61,51 @@ public class MainActivity extends Activity {
     }
 
     /** A TV remote needs a focused view before it can move anywhere. */
+    private TypedNumber numbers;
+    /** Key whose press was used here: its release must not reach the list. */
+    private int usedKey = -1;
+
+    /** The number keys in the lists, only with own channel numbers on. */
+    private boolean numberKey(android.view.KeyEvent e) {
+        int code = e.getKeyCode();
+        if (e.getAction() != android.view.KeyEvent.ACTION_DOWN) {
+            boolean used = code == usedKey;
+            if (used) usedKey = -1;
+            return used;
+        }
+        if (shell == null || getWindow().getCurrentFocus() instanceof android.widget.EditText) return false;
+        if (e.getRepeatCount() > 0) return code == usedKey;
+        if (numbers == null) numbers = new TypedNumber(root, new TypedNumber.Go() {
+            @Override public void go(String number) { playNumber(number); }
+        });
+        if (!numbers.key(code, TypedNumber.digit(code) >= 0 && App.get().store.ownNumbersOn())) return false;
+        usedKey = code;
+        return true;
+    }
+
+    private void playNumber(final String number) {
+        final com.npiptv.app.data.Source s = App.get().source;
+        if (s == null || !App.foreground) return;
+        App.get().bg(new App.Job<Models.Channel>() {
+            @Override public Models.Channel run() throws Exception {
+                java.util.Set<String> adult = new java.util.HashSet<>();
+                if (App.get().store.parentalEnabled()) {
+                    for (Models.Category cat : s.liveCategories()) if (com.npiptv.app.data.Util.isAdult(cat.name)) adult.add(cat.id);
+                }
+                return Openers.byNumber(s, number, "", adult);
+            }
+        }, new App.Done<Models.Channel>() {
+            @Override public void done(Models.Channel ch, Exception e) {
+                if (isFinishing() || !App.foreground || s != App.get().source) return;
+                if (ch != null) Openers.playChannel(MainActivity.this, ch);
+                else android.widget.Toast.makeText(MainActivity.this, Lang.t("Channel ") + number + Lang.t(" does not exist"),
+                        android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        if (MoveMode.onKey(e) || numberKey(e)) return true;
         if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && isDpad(e.getKeyCode())) {
             View focused = getWindow().getCurrentFocus();
             if (focused == null) {
@@ -101,6 +145,8 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        MoveMode.cancel();
+        if (numbers != null) numbers.clear();
         MiniPlayer.stop();
         App.foreground = false;
         super.onPause();

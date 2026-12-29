@@ -20,7 +20,7 @@ public final class Lang {
     private Lang() {}
 
     /** Code and the name in the language itself. */
-    public static final String[][] ALL = {{"en", "English"}, {"sv", "Svenska"}};
+    public static final String[][] ALL = {{"en", "English"}, {"sv", "Svenska"}, {"pl", "Polski"}};
 
     private static volatile Map<String, String> words = new HashMap<>();
     private static volatile String code = "en";
@@ -48,6 +48,17 @@ public final class Lang {
     }
 
     public static String current() { return code; }
+
+    /** The word after a number. A language may give three forms, "one|few|many" (1 kanał, 2 kanały, 5 kanałów). */
+    public static String n(long n, String s) {
+        String text = t(s);
+        String word = text.trim();
+        String[] forms = word.split("\\|");
+        if (forms.length != 3) return text;
+        long ten = n % 10, hundred = n % 100;
+        int form = n == 1 ? 0 : ten >= 2 && ten <= 4 && (hundred < 12 || hundred > 14) ? 1 : 2;
+        return text.replace(word, forms[form]);
+    }
 
     /** For dates and decimals. */
     public static Locale locale() { return new Locale(code); }

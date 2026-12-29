@@ -241,6 +241,9 @@ public interface Source {
         return new java.util.ArrayList<>(all.subList(offset, Math.min(all.size(), offset + limit)));
     }
 
+    /** Puts a channel next to another one for good, see {@link CatalogDb#moveLive}. False = not possible right now. Worker thread. */
+    default boolean moveLive(Store.Move move) throws Exception { return false; }
+
     /** Channels with the given ids, in the order of {@code ids}. In-memory fallback (M3U). */
     default List<Models.Channel> liveByIds(List<String> ids) throws Exception {
         java.util.Map<String, Models.Channel> byId = new java.util.HashMap<>();

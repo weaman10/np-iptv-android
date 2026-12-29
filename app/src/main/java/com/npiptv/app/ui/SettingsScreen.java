@@ -150,7 +150,7 @@ public class SettingsScreen implements Screen {
     }
 
     private static final String[] TABS = {Lang.t("Account"), Lang.t("Appearance"), Lang.t("Playback"), Lang.t("Filters and lock"),
-            Lang.t("Sports and guide"), "Data", Lang.t("About and updates")};
+            Lang.t("Sports and guide"), Lang.t("Data"), Lang.t("About and updates")};
     /** Static: a new colour rebuilds the whole shell, and the user should stay on the same tab. */
     private static int tab;
 
@@ -288,8 +288,8 @@ public class SettingsScreen implements Screen {
             @Override public int[] run() { return src.tidyStats(); }
         }, new App.Done<int[]>() {
             @Override public void done(int[] n, Exception e) {
-                if (n != null && n[0] + n[1] + n[2] + n[3] > 0) tidied.setText(n[0] + Lang.t(" names tidied. Hidden: ") + n[1]
-                        + Lang.t(" duplicates, ") + n[2] + Lang.t(" broken, ") + n[3] + Lang.t(" headings."));
+                if (n != null && n[0] + n[1] + n[2] + n[3] > 0) tidied.setText(n[0] + Lang.n(n[0], " names tidied. Hidden: ") + n[1]
+                        + Lang.n(n[1], " duplicates, ") + n[2] + Lang.n(n[2], " broken, ") + n[3] + Lang.n(n[3], " headings."));
             }
         });
 
@@ -418,6 +418,11 @@ public class SettingsScreen implements Screen {
                 new Value() {
                     @Override public void set(boolean v) { App.get().store.setAutoplayNext(v); }
                 }));
+        play.addView(toggle(Lang.t("Own channel numbers"), App.get().store.ownNumbersOn(),
+                new Value() {
+                    @Override public void set(boolean v) { App.get().store.setOwnNumbersOn(v); }
+                }));
+        play.addView(note(Lang.t("Hold OK on a favourite channel and give it a number for the remote. When this is off, the number keys work as usual.")));
         play.addView(toggle(Lang.t("Even volume on all channels"), App.get().store.evenVolume(),
                 new Value() {
                     @Override public void set(boolean v) { App.get().store.setEvenVolume(v); }
@@ -991,7 +996,7 @@ public class SettingsScreen implements Screen {
         int n = App.get().store.fallbackHosts().size();
         String base = n == 0
                 ? Lang.t("Does your provider have several hosts (server addresses)? Add them here and the app switches by itself when one does not answer.")
-                : n + (n == 1 ? Lang.t(" extra host added.") : Lang.t(" extra hosts added.")) + Lang.t(" Used for channels, movies, series, lists and guide.")
+                : n + (n == 1 ? Lang.t(" extra host added.") : Lang.n(n, " extra hosts added.")) + Lang.t(" Used for channels, movies, series, lists and guide.")
                 + Lang.t(" The channel test counts a channel as working if any host answers.");
         if (!App.get().store.streamFallback()) base = Lang.t("Turned off. ") + base;
         return base;

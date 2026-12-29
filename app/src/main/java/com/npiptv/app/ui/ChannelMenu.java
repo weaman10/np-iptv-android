@@ -26,12 +26,19 @@ public final class ChannelMenu {
     public static final String LINK = Lang.t("Use for a match…");
     public static final String FAV_ADD = Lang.t("Add to favourites");
     public static final String FAV_REMOVE = Lang.t("Remove from favourites");
+    public static final String NUMBER = Lang.t("Own channel number…");
+    public static final String MOVE = Lang.t("Move up or down…");
     public static final String HIDE = Lang.t("Hide the channel");
     private static final long TEST_POLL_MS = 500;
     private static final long TEST_MAX_MS = 45000;
 
+    public static void show(Context c, Models.Channel ch, Runnable changed, Runnable hide) {
+        show(c, ch, changed, hide, null);
+    }
+
+    /** move = starts moving the row, null where the list has no order of its own. */
     public static void show(final Context c, final Models.Channel ch,
-                            final Runnable changed, final Runnable hide) {
+                            final Runnable changed, final Runnable hide, final Runnable move) {
         if (c == null || ch == null) return;
         boolean fav = false;
         try { fav = App.get().store.favoriteIds("live").contains(ch.id); } catch (Exception ignored) {}
@@ -41,6 +48,8 @@ public final class ChannelMenu {
         items.add(MULTI);
         items.add(LINK);
         items.add(fav ? FAV_REMOVE : FAV_ADD);
+        if (fav && App.get().store.ownNumbersOn()) items.add(NUMBER);
+        if (move != null) items.add(MOVE);
         if (hide != null) items.add(HIDE);
         Dialogs.choose(c, ch.name, items.toArray(new String[0]), new Dialogs.Pick() {
             @Override public void pick(int index, String value) {
@@ -51,7 +60,24 @@ public final class ChannelMenu {
                 else if (FAV_ADD.equals(value) || FAV_REMOVE.equals(value)) {
                     try { App.get().store.toggleFavorite("live", ch.id); } catch (Exception ignored) {}
                     if (changed != null) changed.run();
-                } else if (HIDE.equals(value) && hide != null) hide.run();
+                } else if (NUMBER.equals(value)) askNumber(c, ch, changed);
+                else if (MOVE.equals(value) && move != null) move.run();
+                else if (HIDE.equals(value) && hide != null) hide.run();
+            }
+        });
+    }
+
+    private static void askNumber(final Context c, final Models.Channel ch, final Runnable changed) {
+        Dialogs.promptOptional(c, NUMBER.replace("…", ""), Lang.t("1–99999  (empty = no number)"),
+                App.get().store.ownNumbers().get(ch.id), true, new Dialogs.TextOk() {
+            @Override public void ok(String value) {
+                String number = value.replaceFirst("^0+", "");
+                if (!value.isEmpty() && !number.matches("[0-9]{1,5}")) {
+                    Dialogs.info(c, Lang.t("Not saved"), Lang.t("The number must be between 1 and 99999."));
+                    return;
+                }
+                App.get().store.setOwnNumber(ch.id, number);
+                if (changed != null) changed.run();
             }
         });
     }

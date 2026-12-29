@@ -127,7 +127,7 @@ public class SeriesScreen implements Screen {
         catHead.setSingleLine(true);
         catHeader.addView(catHead, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        filterBtn = Ui.text(c, "FILTER", 10, Ui.accent(c), true);
+        filterBtn = Ui.text(c, Lang.t("FILTER"), 10, Ui.accent(c), true);
         filterBtn.setPadding(Ui.dp(c, 6), Ui.dp(c, 3), Ui.dp(c, 6), Ui.dp(c, 3));
         filterBtn.setBackground(Ui.stateBg(c, 0x00000000, Ui.CARD_FOCUS, 6, 0, 0));
         Ui.focusable(filterBtn);
@@ -487,7 +487,7 @@ public class SeriesScreen implements Screen {
                 n == 0 ? Lang.t("SHOW GROUPS · ALL")
                         : Lang.t("SHOW GROUPS ") + n + (textOff ? Lang.t(" · WORD FILTER OFF") : ""), n > 0);
         if (searchGroupsBtn != null) {
-            String label = searchGroups.isEmpty() ? Lang.t("SEARCH IN · ALL GROUPS") : Lang.t("SEARCH IN · ") + searchGroups.size() + (searchGroups.size() == 1 ? Lang.t(" GROUP") : Lang.t(" GROUPS"));
+            String label = searchGroups.isEmpty() ? Lang.t("SEARCH IN · ALL GROUPS") : Lang.t("SEARCH IN · ") + searchGroups.size() + (searchGroups.size() == 1 ? Lang.t(" GROUP") : Lang.t(" GROUPS##in"));
             // A category clicked in the left column narrows the search too.
             String catName = catId.isEmpty() ? "" : categoryName(catId);
             if (!catId.isEmpty()) label = Lang.t("SEARCH IN · ") + (catName.isEmpty() ? catId : catName)
@@ -591,10 +591,10 @@ public class SeriesScreen implements Screen {
                 VodFilter.sortSeries(series, chips.sort());
                 String catName = catId.isEmpty() ? "" : categoryName(catId);
                 if (widened[0] && !series.isEmpty()) {
-                    status.setText(Lang.t("Nothing in the selected groups – ") + series.size() + (series.size() == 1 ? Lang.t(" result") : Lang.t(" results")) + Lang.t(" in others"));
-                } else status.setText(series.size() + (series.size() == 1 ? Lang.t(" result") : Lang.t(" results")) + Lang.t(" for \"") + q + "\""
+                    status.setText(Lang.t("Nothing in the selected groups – ") + series.size() + (series.size() == 1 ? Lang.t(" result") : Lang.n(series.size(), " results")) + Lang.t(" in others"));
+                } else status.setText(series.size() + (series.size() == 1 ? Lang.t(" result") : Lang.n(series.size(), " results")) + Lang.t(" for \"") + q + "\""
                         + (searchGroups.isEmpty() ? "" : "  ·  " + searchGroups.size()
-                        + (searchGroups.size() == 1 ? Lang.t(" group") : Lang.t(" groups")))
+                        + (searchGroups.size() == 1 ? Lang.t(" group") : Lang.n(searchGroups.size(), " groups")))
                         + (catId.isEmpty() ? "" : Lang.t("  ·  group: ") + (catName.isEmpty() ? catId : catName))
                         + (catalogLoading[0] ? Lang.t("\nThe list is loading, searching again shortly.") : ""));
                 if (catalogLoading[0]) searchHandler.postDelayed(new Runnable() {
@@ -694,7 +694,7 @@ public class SeriesScreen implements Screen {
         loadingMore = true;
         if (initial) {
             if (loader != null) loader.stop(null);
-            loader = Loader.start(c, status, Lang.t("Loading series"), "poster", "series");
+            loader = Loader.start(c, status, Lang.t("Loading series"), "series", "series");
         }
         App.get().bg(new App.Job<List<Models.Series>>() {
             @Override public List<Models.Series> run() throws Exception {
@@ -756,10 +756,10 @@ public class SeriesScreen implements Screen {
                 if (!pickedGroups.isEmpty() && filter != null && !filter.trim().isEmpty()) {
                     // Make the "picked groups win" rule visible.
                     suffix += "  ·  " + pickedGroups.size()
-                            + (pickedGroups.size() == 1 ? Lang.t(" selected group") : Lang.t(" selected groups"))
+                            + (pickedGroups.size() == 1 ? Lang.t(" selected group") : Lang.n(pickedGroups.size(), " selected groups"))
                             + Lang.t(" · the word filter is not used");
                 }
-                status.setText(series.size() + (series.size() == 1 ? Lang.t(" series##one") : Lang.t(" series")) + suffix);
+                status.setText(series.size() + (series.size() == 1 ? Lang.t(" series##one") : Lang.n(series.size(), " series")) + suffix);
                 if (seriesAdapter == null) {
                     seriesAdapter = new SeriesAdapter();
                     grid.setAdapter(seriesAdapter);
@@ -1260,7 +1260,7 @@ public class SeriesScreen implements Screen {
         if (filterBtn != null) {
             String textFilter = App.get().store.categoryFilter("series");
             boolean text = textFilter != null && !textFilter.trim().isEmpty();
-            filterBtn.setText(text || !picked.isEmpty() ? "FILTER •" : "FILTER");
+            filterBtn.setText(text || !picked.isEmpty() ? Lang.t("FILTER") + " •" : Lang.t("FILTER"));
             filterBtn.setTextColor(text || !picked.isEmpty() ? 0xFF06121F : Ui.accent(c));
             filterBtn.setBackground(text || !picked.isEmpty()
                     ? Ui.ringBg(c, Ui.accent(c), Ui.accent(c), 6, 0)
@@ -1291,7 +1291,7 @@ public class SeriesScreen implements Screen {
     }
 
     private void editCategoryFilter() {
-        Dialogs.choose(c, "Filter", new String[]{
+        Dialogs.choose(c, Lang.t("Filter"), new String[]{
                 Lang.t("Choose groups…"),
                 Lang.t("Only show groups with the words…"),
                 Lang.t("Show all groups")

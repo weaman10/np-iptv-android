@@ -922,7 +922,7 @@ public class PlayerActivity extends Activity {
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titleRow.addView(title, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        liveBadge = Ui.text(this, live ? "LIVE" : "", 11, 0xFF06121F, true);
+        liveBadge = Ui.text(this, live ? Lang.t("LIVE") : "", 11, 0xFF06121F, true);
         liveBadge.setBackground(Ui.shape(Ui.accent(this), 99, this, 0, 0));
         liveBadge.setPadding(Ui.dp(this, 9), Ui.dp(this, 3), Ui.dp(this, 9), Ui.dp(this, 3));
         liveBadge.setVisibility(live ? View.VISIBLE : View.GONE);
@@ -1778,7 +1778,7 @@ public class PlayerActivity extends Activity {
         seekBar.setFocusable(!live || shift != null);
         boolean behind = live && shift != null;
         layoutRow();
-        liveBadge.setText(behind ? "TIMESHIFT" : "LIVE");
+        liveBadge.setText(behind ? "TIMESHIFT" : Lang.t("LIVE"));
         status.setVisibility(live && !behind ? View.GONE : View.VISIBLE);
         if (!behind && liveEdgeBtn == openPill) playBtn.requestFocus();
         if (!scrubbing) {
@@ -2456,66 +2456,22 @@ public class PlayerActivity extends Activity {
 
     /* ---------------- number keys: 1 2 5 = channel 125 ---------------- */
 
-    private String typed = "";
-    private TextView typedView;
-    private final Runnable typedDone = new Runnable() { @Override public void run() { goToTyped(); } };
+    private TypedNumber numbers;
 
     /** True when the key belonged to a channel number. */
     private boolean numberKey(int code) {
-        int digit = code >= KeyEvent.KEYCODE_0 && code <= KeyEvent.KEYCODE_9 ? code - KeyEvent.KEYCODE_0
-                : code >= KeyEvent.KEYCODE_NUMPAD_0 && code <= KeyEvent.KEYCODE_NUMPAD_9 ? code - KeyEvent.KEYCODE_NUMPAD_0 : -1;
-        if (digit < 0) {
-            if (typed.isEmpty()) return false;
-            if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER) { goToTyped(); return true; }
-            showTyped("");
-            return code == KeyEvent.KEYCODE_BACK;
-        }
-        if (!live) return false;
-        showTyped((typed.length() >= 5 ? "" : typed) + digit);
-        h.postDelayed(typedDone, typed.length() >= 5 ? 300 : 1800);
-        return true;
+        if (numbers == null) numbers = new TypedNumber(root, new TypedNumber.Go() {
+            @Override public void go(String number) { goToTyped(number); }
+        });
+        return numbers.key(code, live);
     }
 
-    private void showTyped(String text) {
-        h.removeCallbacks(typedDone);
-        typed = text;
-        if (typedView == null) {
-            typedView = Ui.text(this, "", 44, Ui.TEXT, true);
-            typedView.setBackground(Ui.shape(Ui.alpha(Ui.BG, 0xD0), 12, this, 0, 0));
-            Ui.pad(typedView, 22, 8, 22, 8);
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
-            lp.topMargin = lp.rightMargin = Ui.dp(this, 40);
-            root.addView(typedView, lp);
-        }
-        typedView.setText(text);
-        typedView.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
-    }
-
-    private void goToTyped() {
+    private void goToTyped(final String number) {
         final Source s = App.get().source;
-        final String number = typed.replaceFirst("^0+", ""), folder = categoryId == null ? "" : categoryId, from = channelId;
-        showTyped("");
-        if (s == null || number.isEmpty() || !live || !resumed || dialogOpen) return;
-        final java.util.Set<String> hiddenChannels = App.get().store.hidden("live").keySet();
-        final java.util.Set<String> skipGroups = new java.util.HashSet<>(blockedGroups);
-        skipGroups.addAll(App.get().store.hidden("cat").keySet());
+        final String folder = categoryId == null ? "" : categoryId, from = channelId;
+        if (s == null || !live || !resumed || dialogOpen) return;
         App.get().bg(new App.Job<Models.Channel>() {
-            private boolean shown(Models.Channel ch) { return !hiddenChannels.contains(ch.id) && !skipGroups.contains(ch.group); }
-
-            @Override public Models.Channel run() throws Exception {
-                Models.Channel other = null;
-                for (Models.Channel ch : s.searchLive(number, 60, null, null)) {
-                    if (!number.equals(ch.num) || !shown(ch)) continue;
-                    if (folder.equals(ch.group)) return ch;
-                    if (other == null) other = ch;
-                }
-                if (other != null) return other;
-                // A playlist without numbers: the place in the folder, as the list shows it.
-                List<Models.Channel> at = s.livePageIn(folder.isEmpty() ? null : java.util.Collections.singletonList(folder),
-                        1, Integer.parseInt(number) - 1);
-                return at.isEmpty() || at.get(0).num != null && !at.get(0).num.isEmpty() || !shown(at.get(0)) ? null : at.get(0);
-            }
+            @Override public Models.Channel run() throws Exception { return Openers.byNumber(s, number, folder, blockedGroups); }
         }, new App.Done<Models.Channel>() {
             @Override public void done(Models.Channel ch, Exception e) {
                 if (isFinishing() || !resumed || !live || from != channelId) return;   // another channel meanwhile

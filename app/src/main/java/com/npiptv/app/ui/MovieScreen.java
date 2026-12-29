@@ -126,7 +126,7 @@ public class MovieScreen implements Screen {
         catHead.setSingleLine(true);
         catHeader.addView(catHead, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        filterBtn = Ui.text(c, "FILTER", 10, Ui.accent(c), true);
+        filterBtn = Ui.text(c, Lang.t("FILTER"), 10, Ui.accent(c), true);
         filterBtn.setPadding(Ui.dp(c, 6), Ui.dp(c, 3), Ui.dp(c, 6), Ui.dp(c, 3));
         filterBtn.setBackground(Ui.stateBg(c, 0x00000000, Ui.CARD_FOCUS, 6, 0, 0));
         Ui.focusable(filterBtn);
@@ -538,7 +538,7 @@ public class MovieScreen implements Screen {
                 n == 0 ? Lang.t("SHOW GROUPS · ALL")
                         : Lang.t("SHOW GROUPS ") + n + (textOff ? Lang.t(" · WORD FILTER OFF") : ""), n > 0);
         if (searchGroupsBtn != null) {
-            String label = searchGroups.isEmpty() ? Lang.t("SEARCH IN · ALL GROUPS") : Lang.t("SEARCH IN · ") + searchGroups.size() + (searchGroups.size() == 1 ? Lang.t(" GROUP") : Lang.t(" GROUPS"));
+            String label = searchGroups.isEmpty() ? Lang.t("SEARCH IN · ALL GROUPS") : Lang.t("SEARCH IN · ") + searchGroups.size() + (searchGroups.size() == 1 ? Lang.t(" GROUP") : Lang.t(" GROUPS##in"));
             // A category clicked in the left column narrows the search too.
             String catName = catId.isEmpty() ? "" : categoryName(catId);
             if (!catId.isEmpty()) label = Lang.t("SEARCH IN · ") + (catName.isEmpty() ? catId : catName)
@@ -645,10 +645,10 @@ public class MovieScreen implements Screen {
                 movies.addAll(com.npiptv.app.data.Titles.unique(kept, sameFilm));
                 String catName = catId.isEmpty() ? "" : categoryName(catId);
                 if (widened[0] && !movies.isEmpty()) {
-                    status.setText(Lang.t("Nothing in the selected groups – ") + movies.size() + (movies.size() == 1 ? Lang.t(" result") : Lang.t(" results")) + Lang.t(" in others"));
-                } else status.setText(movies.size() + (movies.size() == 1 ? Lang.t(" result") : Lang.t(" results")) + Lang.t(" for \"") + q + "\""
+                    status.setText(Lang.t("Nothing in the selected groups – ") + movies.size() + (movies.size() == 1 ? Lang.t(" result") : Lang.n(movies.size(), " results")) + Lang.t(" in others"));
+                } else status.setText(movies.size() + (movies.size() == 1 ? Lang.t(" result") : Lang.n(movies.size(), " results")) + Lang.t(" for \"") + q + "\""
                         + (searchGroups.isEmpty() ? "" : "  ·  " + searchGroups.size()
-                        + (searchGroups.size() == 1 ? Lang.t(" group") : Lang.t(" groups")))
+                        + (searchGroups.size() == 1 ? Lang.t(" group") : Lang.n(searchGroups.size(), " groups")))
                         + (catId.isEmpty() ? "" : Lang.t("  ·  group: ") + (catName.isEmpty() ? catId : catName))
                         + (catalogLoading[0] ? Lang.t("\nThe list is loading, searching again shortly.") : ""));
                 if (catalogLoading[0]) searchHandler.postDelayed(new Runnable() {
@@ -748,7 +748,7 @@ public class MovieScreen implements Screen {
         loadingMore = true;
         if (initial) {
             if (loader != null) loader.stop(null);
-            loader = Loader.start(c, status, Lang.t("Loading movies"), "poster", "movies");
+            loader = Loader.start(c, status, Lang.t("Loading movies"), "movies", "movies");
         }
         App.get().bg(new App.Job<List<Models.Movie>>() {
             @Override public List<Models.Movie> run() throws Exception {
@@ -809,10 +809,10 @@ public class MovieScreen implements Screen {
                 if (!pickedGroups.isEmpty() && filter != null && !filter.trim().isEmpty()) {
                     // Make the "picked groups win" rule visible.
                     suffix += "  ·  " + pickedGroups.size()
-                            + (pickedGroups.size() == 1 ? Lang.t(" selected group") : Lang.t(" selected groups"))
+                            + (pickedGroups.size() == 1 ? Lang.t(" selected group") : Lang.n(pickedGroups.size(), " selected groups"))
                             + Lang.t(" · the word filter is not used");
                 }
-                status.setText(movies.size() + (movies.size() == 1 ? Lang.t(" movie") : Lang.t(" movies")) + suffix);
+                status.setText(movies.size() + (movies.size() == 1 ? Lang.t(" movie") : Lang.n(movies.size(), " movies")) + suffix);
                 if (movieAdapter == null) {
                     movieAdapter = new MovieAdapter();
                     grid.setAdapter(movieAdapter);
@@ -1428,7 +1428,7 @@ public class MovieScreen implements Screen {
         if (filterBtn != null) {
             String textFilter = App.get().store.categoryFilter("movies");
             boolean text = textFilter != null && !textFilter.trim().isEmpty();
-            filterBtn.setText(text || !picked.isEmpty() ? "FILTER •" : "FILTER");
+            filterBtn.setText(text || !picked.isEmpty() ? Lang.t("FILTER") + " •" : Lang.t("FILTER"));
             filterBtn.setTextColor(text || !picked.isEmpty() ? 0xFF06121F : Ui.accent(c));
             filterBtn.setBackground(text || !picked.isEmpty()
                     ? Ui.ringBg(c, Ui.accent(c), Ui.accent(c), 6, 0)
@@ -1459,7 +1459,7 @@ public class MovieScreen implements Screen {
     }
 
     private void editCategoryFilter() {
-        Dialogs.choose(c, "Filter", new String[]{
+        Dialogs.choose(c, Lang.t("Filter"), new String[]{
                 Lang.t("Choose groups…"),
                 Lang.t("Only show groups with the words…"),
                 Lang.t("Show all groups")
@@ -1647,7 +1647,7 @@ public class MovieScreen implements Screen {
             String meta = m.rating == null || m.rating.isEmpty() || m.rating.equals("0")
                     ? (m.ext == null ? "" : m.ext.toUpperCase())
                     : "★ " + m.rating;
-            holder.rating.setText(versions > 1 ? meta + "  ·  " + versions + Lang.t(" versions") : meta);
+            holder.rating.setText(versions > 1 ? meta + "  ·  " + versions + Lang.n(versions, " versions") : meta);
         }
 
         @Override public int getItemCount() { return movies.size(); }

@@ -13,9 +13,11 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Local persistence: profiles, favorites, resume points, recent channels, settings. */
@@ -228,7 +230,99 @@ public final class Store {
         boolean now;
         if (set.contains(k)) { set.remove(k); now = false; } else { set.add(k); now = true; }
         sp.edit().putStringSet(own("favorites"), set).apply();
+        if (!now && "live".equals(type)) setOwnNumber(id, "");
         return now;
+    }
+
+    /** The viewer's own order of the favourite channels, empty = by name. */
+    public List<String> favoriteOrder() {
+        List<String> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(sp.getString(own("favorite_order"), "[]"));
+            for (int i = 0; i < a.length(); i++) out.add(a.getString(i));
+        } catch (org.json.JSONException ignored) {}
+        return out;
+    }
+
+    public void setFavoriteOrder(List<String> ids) {
+        sp.edit().putString(own("favorite_order"), new JSONArray(ids).toString()).apply();
+    }
+
+    /* ---------------- own channel numbers ---------------- */
+
+    /** Off: the number keys only know the provider's numbers. */
+    public boolean ownNumbersOn() { return sp.getBoolean("own_numbers_on", false); }
+    public void setOwnNumbersOn(boolean v) { sp.edit().putBoolean("own_numbers_on", v).apply(); }
+
+    /** Channel id to number, for favourites that were given one; empty while the setting is off. */
+    public Map<String, String> ownNumbers() {
+        Map<String, String> out = new HashMap<>();
+        if (!ownNumbersOn()) return out;
+        JSONObject o = savedNumbers();
+        for (Iterator<String> it = o.keys(); it.hasNext(); ) { String id = it.next(); out.put(id, o.optString(id)); }
+        return out;
+    }
+
+    /** A number belongs to one channel: the one that had it loses it. Empty = none. */
+    public void setOwnNumber(String id, String number) {
+        JSONObject o = savedNumbers(), left = new JSONObject();
+        try {
+            for (Iterator<String> it = o.keys(); it.hasNext(); ) {
+                String other = it.next();
+                if (!other.equals(id) && !o.optString(other).equals(number)) left.put(other, o.optString(other));
+            }
+            if (!number.isEmpty()) left.put(id, number);
+        } catch (org.json.JSONException e) { return; }
+        sp.edit().putString(own("own_numbers"), left.toString()).apply();
+    }
+
+    private JSONObject savedNumbers() {
+        try { return new JSONObject(sp.getString(own("own_numbers"), "{}")); }
+        catch (org.json.JSONException e) { return new JSONObject(); }
+    }
+
+    /* ---------------- own channel order ---------------- */
+
+    /** "Put this channel right after (before) that one", among the channels of some groups (null = all). */
+    public static final class Move {
+        public final List<String> groups;
+        public final String id, anchor;
+        public final boolean after;
+        public Move(List<String> groups, String id, String anchor, boolean after) {
+            this.groups = groups; this.id = id; this.anchor = anchor; this.after = after;
+        }
+    }
+
+    /** Every move of a source, oldest first; an import does them again. */
+    List<Move> channelMoves(Models.Profile p) {
+        List<Move> out = new ArrayList<>();
+        try {
+            JSONArray all = new JSONArray(sp.getString("channel_moves_" + prefixOf(p), "[]"));
+            for (int i = 0; i < all.length(); i++) {
+                JSONObject o = all.getJSONObject(i);
+                JSONArray g = o.optJSONArray("groups");
+                List<String> groups = g == null ? null : new ArrayList<String>();
+                for (int k = 0; g != null && k < g.length(); k++) groups.add(g.getString(k));
+                out.add(new Move(groups, o.getString("id"), o.getString("anchor"), o.getBoolean("after")));
+            }
+        } catch (org.json.JSONException ignored) {}
+        return out;
+    }
+
+    // shortcut: the list of moves only grows (about 80 bytes each), store the finished order if anyone makes thousands
+    synchronized void addChannelMove(Models.Profile p, Move m) {
+        String key = "channel_moves_" + prefixOf(p);
+        try {
+            JSONArray all = new JSONArray(sp.getString(key, "[]"));
+            JSONObject o = new JSONObject().put("id", m.id).put("anchor", m.anchor).put("after", m.after);
+            if (m.groups != null) o.put("groups", new JSONArray(m.groups));
+            // The same channel moved on within the same group: only the last place counts.
+            JSONObject last = all.optJSONObject(all.length() - 1);
+            boolean again = last != null && m.groups != null && m.groups.size() == 1 && m.id.equals(last.optString("id"))
+                    && String.valueOf(o.opt("groups")).equals(String.valueOf(last.opt("groups")));
+            all.put(again ? all.length() - 1 : all.length(), o);
+            sp.edit().putString(key, all.toString()).apply();
+        } catch (org.json.JSONException ignored) {}
     }
 
     public Set<String> favoriteKeys() {

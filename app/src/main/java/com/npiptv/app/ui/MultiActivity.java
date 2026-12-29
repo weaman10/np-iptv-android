@@ -155,7 +155,7 @@ public final class MultiActivity extends Activity {
                 if (change != null) { change.set(Openers.item(ch)); return; }
                 if (allowed == 0 || tiles.size() < allowed) { addTile(ch); return; }
                 Dialogs.confirm(MultiActivity.this, Lang.t("The account allows ") + allowed
-                                + (allowed == 1 ? Lang.t(" stream") : Lang.t(" streams")) + Lang.t(" at the same time"),
+                                + (allowed == 1 ? Lang.t(" stream") : Lang.n(allowed, " streams")) + Lang.t(" at the same time"),
                         Lang.t("One more channel may make the provider stop another. Try anyway?"), new Runnable() {
                     @Override public void run() { addTile(ch); }
                 });
@@ -327,7 +327,7 @@ public final class MultiActivity extends Activity {
             failed = true;
             int max = allowed;
             label.setText(item.title + (decoder ? Lang.t(": the device cannot handle more pictures at once")
-                    : max > 0 && tiles.size() > max ? Lang.t(": the account only allows ") + max + (max == 1 ? Lang.t(" stream") : Lang.t(" streams")) + Lang.t(" at the same time")
+                    : max > 0 && tiles.size() > max ? Lang.t(": the account only allows ") + max + (max == 1 ? Lang.t(" stream") : Lang.n(max, " streams")) + Lang.t(" at the same time")
                     : Lang.t(": does not answer")));
         }
     }

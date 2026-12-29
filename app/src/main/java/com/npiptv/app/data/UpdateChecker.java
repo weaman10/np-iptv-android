@@ -91,7 +91,8 @@ public final class UpdateChecker {
                 i.apk = o.optString("apk", "");
                 i.sha256 = o.optString("sha256", "").trim().toLowerCase(Locale.ROOT);
                 i.size = o.optLong("size", 0);
-                i.notes = cleanNotes(o.optString("notes_" + Lang.current(), o.optString("notes", "")));
+                i.notes = cleanNotes(o.optString("notes_" + Lang.current(),
+                        Lang.current().equals("sv") ? o.optString("notes", "") : o.optString("notes_en", o.optString("notes", ""))));
                 i.mandatory = o.optBoolean("mandatory", false);
                 if (i.versionCode <= 0 || i.apk.isEmpty()) throw new IOException(Lang.t("the update file is incomplete"));
                 if (!isAllowedApkUrl(i.apk)) {

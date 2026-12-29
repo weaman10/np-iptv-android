@@ -188,7 +188,7 @@ public class LiveScreen implements Screen {
         catHead.setLetterSpacing(0.14f);
         catHeader.addView(catHead, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        filterBtn = Ui.text(c, "FILTER", 9, Ui.accent(c), true);
+        filterBtn = Ui.text(c, Lang.t("FILTER"), 9, Ui.accent(c), true);
         filterBtn.setPadding(Ui.dp(c, 6), Ui.dp(c, 3), Ui.dp(c, 6), Ui.dp(c, 3));
         filterBtn.setBackground(Ui.stateBg(c, 0x00000000, Ui.CARD_FOCUS, 6, 0, 0));
         Ui.focusable(filterBtn);
@@ -612,7 +612,7 @@ public class LiveScreen implements Screen {
         final Source s = App.get().source;
         if (s == null) { pendingFocusId = null; listStatus.setText(Lang.t("No account")); return; }
         if (loader != null) loader.stop(null);
-        loader = Loader.start(c, listStatus, Lang.t("Loading channels"), Lang.t("channels"), "live");
+        loader = Loader.start(c, listStatus, Lang.t("Loading channels"), "channels", "live");
         App.get().bg(new App.Job<List<Models.Category>>() {
             @Override public List<Models.Category> run() throws Exception { return s.liveCategories(); }
         }, new App.Done<List<Models.Category>>() {
@@ -652,6 +652,7 @@ public class LiveScreen implements Screen {
 
     /** Restart paging from the first row with the current group/text filter. */
     private void loadChannels() {
+        MoveMode.stop();
         lastRow = 0;
         hasMore = true;
         loadingMore = false;
@@ -767,7 +768,7 @@ public class LiveScreen implements Screen {
         loadingMore = true;
         if (initial) {
             if (loader != null) loader.stop(null);
-            loader = Loader.start(c, listStatus, Lang.t("Loading channels"), Lang.t("channels"), "live");
+            loader = Loader.start(c, listStatus, Lang.t("Loading channels"), "channels", "live");
         }
         final List<String> excluded = excludedCategories();
         final boolean wantTotal = initial && wanted == null;
@@ -885,19 +886,19 @@ public class LiveScreen implements Screen {
         boolean noFilter = filter.trim().isEmpty()
                 && App.get().store.pickedGroups("live").isEmpty() && catId.isEmpty();
         if (!searchQuery.isEmpty()) {
-            listStatus.setText(channels.size() + (channels.size() == 1 ? Lang.t(" result") : Lang.t(" results"))
+            listStatus.setText(channels.size() + (channels.size() == 1 ? Lang.t(" result") : Lang.n(channels.size(), " results"))
                     + (searchWidened && !channels.isEmpty() ? Lang.t(" in other groups") : ""));
         } else if (channels.isEmpty()) {
             listStatus.setText(hasMore ? Lang.t("Loading channels…")
                     : (filter.trim().isEmpty() ? Lang.t("0 channels") : Lang.t("0 channels  ·  filter: ") + filter));
         } else if (capped) {
             listStatus.setText(Lang.t("Showing ") + channels.size()
-                    + Lang.t(" channels – choose a group or set a filter"));
+                    + Lang.n(channels.size(), " channels – choose a group or set a filter"));
         } else if (hasMore) {
-            listStatus.setText(channels.size() + Lang.t(" channels  ·  more…")
+            listStatus.setText(channels.size() + Lang.n(channels.size(), " channels  ·  more…")
                     + (noFilter && totalLive > 0 ? Lang.t(" (of ") + totalLive + ")" : ""));
         } else {
-            listStatus.setText(channels.size() + Lang.t(" channels"));
+            listStatus.setText(channels.size() + Lang.n(channels.size(), " channels"));
         }
     }
 
@@ -920,7 +921,7 @@ public class LiveScreen implements Screen {
                     || GroupPicker.active("live");
             String picked = GroupPicker.summary("live");
             filterBtn.setText(picked.isEmpty()
-                    ? (active ? "FILTER •" : "FILTER") : "FILTER •");
+                    ? (active ? Lang.t("FILTER") + " •" : Lang.t("FILTER")) : Lang.t("FILTER") + " •");
             filterBtn.setTextColor(active ? 0xFF06121F : Ui.accent(c));
             filterBtn.setBackground(active
                     ? Ui.ringBg(c, Ui.accent(c), Ui.accent(c), 6, 0)
@@ -1026,7 +1027,7 @@ public class LiveScreen implements Screen {
     }
 
     private void editCategoryFilter() {
-        Dialogs.choose(c, "Filter", new String[]{
+        Dialogs.choose(c, Lang.t("Filter"), new String[]{
                 Lang.t("Choose groups…"),
                 Lang.t("Only show groups with the words…"),
                 Lang.t("Show all groups")
@@ -1139,6 +1140,47 @@ public class LiveScreen implements Screen {
             }
         }, new Runnable() {
             @Override public void run() { confirmHideChannel(ch); }
+        }, !searchQuery.isEmpty() || channels.size() < 2 ? null : new Runnable() {
+            @Override public void run() { startMove(ch); }
+        });
+    }
+
+    private void startMove(Models.Channel ch) {
+        MoveMode.start((android.app.Activity) c, guide, channels.indexOf(ch), ch.name, new MoveMode.Host() {
+            @Override public int size() { return channels.size(); }
+            @Override public void move(int from, int to) {
+                channels.add(to, channels.remove(from));
+                guideAdapter.notifyItemMoved(from, to);
+                guideAdapter.notifyItemRangeChanged(Math.min(from, to), Math.abs(from - to) + 1);   // the place numbers
+                emptyStreak = 0;
+                guide.post(new Runnable() { @Override public void run() { maybeLoadMore(); } });
+            }
+            @Override public void save(int from, int to) { saveMove(from, to); }
+        });
+    }
+
+    /** The channel now at {@code to} stays there: next to the one above it (the top one before the second). */
+    private void saveMove(int from, int to) {
+        final Source s = App.get().source;
+        if (s == null) return;
+        // Only the groups it passed change places, however many hidden channels lie between.
+        java.util.Set<String> passed = new java.util.LinkedHashSet<>();
+        for (int i = Math.min(from, to); i <= Math.max(from, to); i++) passed.add(channels.get(i).group);
+        // The one it now stands next to can be just outside that stretch.
+        final Models.Channel next = channels.get(to > 0 ? to - 1 : 1);
+        passed.add(next.group);
+        final com.npiptv.app.data.Store.Move move = new com.npiptv.app.data.Store.Move(
+                passed.contains(null) || passed.size() > 400 ? null : new ArrayList<>(passed),
+                channels.get(to).id, next.id, to > 0);
+        App.get().bg(new App.Job<Boolean>() {
+            @Override public Boolean run() throws Exception { return s.moveLive(move); }
+        }, new App.Done<Boolean>() {
+            @Override public void done(Boolean ok, Exception e) {
+                if (e == null && Boolean.TRUE.equals(ok)) return;
+                if (e != null) App.logError("channel order", e);
+                Dialogs.info(c, Lang.t("Not saved"), Lang.t("The channel could not be moved. Try again when the list has finished loading."));
+                loadChannels();
+            }
         });
     }
 
@@ -1149,7 +1191,7 @@ public class LiveScreen implements Screen {
                 HealthTest test = HealthTest.get(c);
                 if (test.startSubset(list)) {
                     Dialogs.info(c, Lang.t("Channel test started"), Lang.t("Testing ") + list.size()
-                            + Lang.t(" channels in the background. Open Channel test for progress."));
+                            + Lang.n(list.size(), " channels in the background. Open Channel test for progress."));
                     scheduleHealthRefresh();
                 } else {
                     Dialogs.info(c, Lang.t("Channel test"), Lang.t("A test is already running. Cancel it first in Channel test."));
@@ -1346,6 +1388,7 @@ public class LiveScreen implements Screen {
     private class GuideAdapter extends RecyclerView.Adapter<GuideAdapter.H> {
         /** Favourite ids, rebuilt lazily after any data change (not per bound row). */
         private java.util.Set<String> favIds = new java.util.HashSet<>();
+        private java.util.Map<String, String> ownNumbers = new HashMap<>();
         private boolean favDirty = true;
 
         {
@@ -1357,13 +1400,12 @@ public class LiveScreen implements Screen {
             });
         }
 
-        private boolean isFav(String id) {
-            if (favDirty) {
-                favDirty = false;
-                try { favIds = App.get().store.favoriteIds("live"); }
-                catch (Exception ignored) { favIds = new java.util.HashSet<>(); }
-            }
-            return favIds.contains(id);
+        private void readFavourites() {
+            if (!favDirty) return;
+            favDirty = false;
+            ownNumbers = App.get().store.ownNumbers();
+            try { favIds = App.get().store.favoriteIds("live"); }
+            catch (Exception ignored) { favIds = new java.util.HashSet<>(); }
         }
 
         class H extends RecyclerView.ViewHolder {
@@ -1460,8 +1502,11 @@ public class LiveScreen implements Screen {
 
         @Override public void onBindViewHolder(final H holder, int position) {
             final Models.Channel ch = channels.get(position);
-            holder.num.setText(ch.num == null || ch.num.isEmpty()
+            readFavourites();
+            String own = ownNumbers.get(ch.id);
+            holder.num.setText(own != null ? own : ch.num == null || ch.num.isEmpty()
                     ? String.valueOf(position + 1) : ch.num);
+            holder.num.setTextColor(own != null ? Ui.accent(c) : Ui.DIM);
             holder.name.setText(ch.name);
             holder.logo.setImage(ch.logo, ch.name);
             String cat = catNames.get(ch.group);
@@ -1471,7 +1516,7 @@ public class LiveScreen implements Screen {
             HealthTest.Result hr = ht.isLoaded() ? ht.get(ch.id) : null;
             ((android.graphics.drawable.GradientDrawable) holder.dot.getBackground())
                     .setColor(Ui.healthColor(hr == null ? "" : hr.state));
-            boolean fav = isFav(ch.id);
+            boolean fav = favIds.contains(ch.id);
             holder.star.setTextColor(fav ? Ui.accent(c) : 0x33FFFFFF);
 
             long now = System.currentTimeMillis();

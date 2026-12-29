@@ -101,7 +101,7 @@ public final class GroupPicker {
     /** "3 grupper" or empty when everything is shown. */
     public static String summary(String kind) {
         int n = Store.get(App.get()).pickedGroups(kind).size();
-        return n == 0 ? "" : n + (n == 1 ? Lang.t(" group") : Lang.t(" groups"));
+        return n == 0 ? "" : n + (n == 1 ? Lang.t(" group") : Lang.n(n, " groups"));
     }
 
     /** Small state for the section's filter button. */

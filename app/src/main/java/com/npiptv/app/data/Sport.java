@@ -40,29 +40,30 @@ public final class Sport {
         return Lang.t("All sports");
     }
 
-    public static String channelWord(String id) {
-        if ("all".equals(id) || "other".equals(id)) return Lang.t("sports channels");
-        if ("football".equals(id)) return Lang.t("football channels");
-        if ("hockey".equals(id)) return Lang.t("ice hockey channels");
-        if ("basket".equals(id)) return Lang.t("basketball channels");
-        if ("tennis".equals(id)) return Lang.t("tennis channels");
-        if ("motorsport".equals(id)) return Lang.t("motorsport channels");
-        if ("golf".equals(id)) return Lang.t("golf channels");
-        if ("handball".equals(id)) return Lang.t("handball channels");
-        if ("amfootball".equals(id)) return Lang.t("American football channels");
-        if ("boxing".equals(id)) return Lang.t("boxing channels");
-        if ("bandy".equals(id)) return Lang.t("bandy channels");
-        if ("innebandy".equals(id)) return Lang.t("floorball channels");
-        if ("futsal".equals(id)) return Lang.t("futsal channels");
-        if ("friidrott".equals(id)) return Lang.t("athletics channels");
-        if ("rugby".equals(id)) return Lang.t("rugby channels");
-        if ("darts".equals(id)) return Lang.t("darts channels");
-        if ("cykel".equals(id)) return Lang.t("cycling channels");
-        if ("vintersport".equals(id)) return Lang.t("winter sports channels");
-        if ("hastsport".equals(id)) return Lang.t("equestrian channels");
-        if ("trav".equals(id)) return Lang.t("harness racing channels");
-        if ("simning".equals(id)) return Lang.t("swimming channels");
-        return Lang.t("sports channels");
+    /** The word after a number of channels. */
+    public static String channelWord(String id, int n) {
+        if ("all".equals(id) || "other".equals(id)) return Lang.n(n, "sports channels");
+        if ("football".equals(id)) return Lang.n(n, "football channels");
+        if ("hockey".equals(id)) return Lang.n(n, "ice hockey channels");
+        if ("basket".equals(id)) return Lang.n(n, "basketball channels");
+        if ("tennis".equals(id)) return Lang.n(n, "tennis channels");
+        if ("motorsport".equals(id)) return Lang.n(n, "motorsport channels");
+        if ("golf".equals(id)) return Lang.n(n, "golf channels");
+        if ("handball".equals(id)) return Lang.n(n, "handball channels");
+        if ("amfootball".equals(id)) return Lang.n(n, "American football channels");
+        if ("boxing".equals(id)) return Lang.n(n, "boxing channels");
+        if ("bandy".equals(id)) return Lang.n(n, "bandy channels");
+        if ("innebandy".equals(id)) return Lang.n(n, "floorball channels");
+        if ("futsal".equals(id)) return Lang.n(n, "futsal channels");
+        if ("friidrott".equals(id)) return Lang.n(n, "athletics channels");
+        if ("rugby".equals(id)) return Lang.n(n, "rugby channels");
+        if ("darts".equals(id)) return Lang.n(n, "darts channels");
+        if ("cykel".equals(id)) return Lang.n(n, "cycling channels");
+        if ("vintersport".equals(id)) return Lang.n(n, "winter sports channels");
+        if ("hastsport".equals(id)) return Lang.n(n, "equestrian channels");
+        if ("trav".equals(id)) return Lang.n(n, "harness racing channels");
+        if ("simning".equals(id)) return Lang.n(n, "swimming channels");
+        return Lang.n(n, "sports channels");
     }
 
     /** tvmatchen.nu sportId per section. */

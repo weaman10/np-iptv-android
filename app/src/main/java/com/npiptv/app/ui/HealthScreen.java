@@ -391,7 +391,7 @@ public class HealthScreen implements Screen {
         if (btnGroups == null) return;
         int n = App.get().store.healthGroups().size();
         int liveN = App.get().store.pickedGroups("live").size();
-        if (n > 0) btnGroups.setText(Lang.t("Groups: ") + n + Lang.t(" selected"));
+        if (n > 0) btnGroups.setText(Lang.t("Groups: ") + n + Lang.n(n, " selected"));
         else if (liveN > 0) btnGroups.setText(Lang.t("Groups: Live TV selection (") + liveN + ")");
         else btnGroups.setText(Lang.t("Groups: the filter"));
     }
@@ -524,7 +524,7 @@ public class HealthScreen implements Screen {
                             long sec = (System.currentTimeMillis() - t0) / 1000;
                             statusView.setText(Lang.t("Reading channels… ") + seen
                                     + (total > 0 ? Lang.t(" of ") + total : "") + "  ·  " + kept
-                                    + Lang.t(" selected  ·  ") + String.format(java.util.Locale.US,
+                                    + Lang.n(kept, " selected  ·  ") + String.format(java.util.Locale.US,
                                     "%02d:%02d", sec / 60, sec % 60));
                         }
                     });
@@ -548,7 +548,7 @@ public class HealthScreen implements Screen {
                 lastHidden = App.get().store.hiddenVersion();
                 lastFilter = filter;
                 lastPicked = String.valueOf(App.get().store.pickedGroups("live"));
-                headerStatus.setText(headText = testIds.size() + Lang.t(" channels")
+                headerStatus.setText(headText = testIds.size() + Lang.n(testIds.size(), " channels")
                         + (filtering ? Lang.t("  ·  filter: ") + filter : "")
                         + (value != null && value.capped ? Lang.t("  ·  choose groups for more") : ""));
                 brokenVersion = -1;
@@ -633,12 +633,12 @@ public class HealthScreen implements Screen {
                     : (done > 0 ? Lang.t("  ·  estimating time…") : "");
             stateText.setText((t.isPaused() ? Lang.t("Paused") : Lang.t("Testing")) + "  "
                     + done + " / " + total
-                    + (t.active() > 0 ? "  ·  " + t.active() + Lang.t(" active") : "")
+                    + (t.active() > 0 ? "  ·  " + t.active() + Lang.n(t.active(), " active") : "")
                     + (t.note().isEmpty() ? "" : "  ·  " + t.note())
                     + etaText);
             btnStart.setText(Lang.t("Running…"));
         } else if (total > 0 && done >= total) {
-            stateText.setText(Lang.t("Done  ·  ") + total + Lang.t(" tested"));
+            stateText.setText(Lang.t("Done  ·  ") + total + Lang.n(total, " tested"));
             btnStart.setText(Lang.t("Start the test"));
         } else if (done > 0) {
             stateText.setText(Lang.t("Partly done  ·  ") + done + " / " + total);
@@ -654,7 +654,7 @@ public class HealthScreen implements Screen {
                     long ms = avg * testIds.size() / conc;
                     est = Lang.t("  ·  about ") + dur(ms) + Lang.t(" for all");
                 }
-                stateText.setText(Lang.t("Not started  ·  ") + testIds.size() + Lang.t(" channels") + est);
+                stateText.setText(Lang.t("Not started  ·  ") + testIds.size() + Lang.n(testIds.size(), " channels") + est);
             }
             btnStart.setText(Lang.t("Start the test"));
         }
@@ -677,7 +677,7 @@ public class HealthScreen implements Screen {
             btnTimeout.setText(Lang.t("Wait at most ") + App.get().store.healthTimeout() + " s");
             btnConc.setText(Lang.t("Test at the same time: ") + App.get().store.healthConcurrency());
             int cap = App.get().store.healthMaxRun();
-            btnCap.setText(cap <= 0 ? Lang.t("Number: all") : Lang.t("At most ") + cap + Lang.t(" channels"));
+            btnCap.setText(cap <= 0 ? Lang.t("Number: all") : Lang.t("At most ") + cap + Lang.n(cap, " channels"));
         }
     }
 

@@ -65,7 +65,7 @@ public final class Loader {
             int rows = !all || "live".equals(kind) ? CatalogProgress.rows
                     : "movies".equals(kind) ? CatalogProgress.movies : CatalogProgress.series;
             if (rows > 0) {
-                sb.append(' ').append(thousands(rows)).append(' ').append(unit);
+                sb.append(' ').append(thousands(rows)).append(Lang.n(rows, " " + unit));
                 int last = store.catalogRows(CatalogProgress.kind);
                 double part = CatalogProgress.fraction(last);
                 if (part >= 1) sb.append(Lang.t("  ·  almost done"));

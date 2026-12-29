@@ -187,7 +187,7 @@ public final class ChannelPicker {
                 String mmss = String.format(java.util.Locale.US, "%02d:%02d", sec / 60, sec % 60);
                 int n = 0;
                 try { n = com.npiptv.app.data.XtreamSource.syncCount; } catch (Throwable ignored) {}
-                setStatus(tickBase + "  " + mmss + (n > 0 ? "  ·  " + n + Lang.t(" channels loaded") : ""));
+                setStatus(tickBase + "  " + mmss + (n > 0 ? "  ·  " + n + Lang.n(n, " channels loaded") : ""));
                 handler.postDelayed(this, 900);
             }
         };
@@ -526,7 +526,7 @@ public final class ChannelPicker {
                         : country.isEmpty() ? Lang.t("No groups found.")
                         : Lang.t("No groups for ") + country + ".");
             } else {
-                setStatus(rows.size() + Lang.t(" groups"));
+                setStatus(rows.size() + Lang.n(rows.size(), " groups"));
             }
         }
 
@@ -628,7 +628,7 @@ public final class ChannelPicker {
                 rows.add(new Row(ch.name, channelSub(ch), null, ch, false));
             }
             adapter.set(rows);
-            setStatus(rows.size() > 1 ? (rows.size() - 1) + Lang.t(" channels") : Lang.t("No channels here."));
+            setStatus(rows.size() > 1 ? (rows.size() - 1) + Lang.n((rows.size() - 1), " channels") : Lang.t("No channels here."));
         }
 
         private void search(final String text) {
@@ -666,7 +666,7 @@ public final class ChannelPicker {
                     adapter.set(rows);
                     setStatus(rows.isEmpty()
                             ? (pickedGroups.isEmpty() ? Lang.t("No results.") : Lang.t("No results in the selected groups."))
-                            : rows.size() + Lang.t(" results"));
+                            : rows.size() + Lang.n(rows.size(), " results"));
                 }
             });
         }

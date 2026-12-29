@@ -491,6 +491,7 @@ public final class M3uSource implements Source {
                             db.insertChannels(cacheKey, channels.subList(i, Math.min(channels.size(), i + DB_BATCH)));
                             CatalogProgress.saved(DB_BATCH);
                         }
+                        if (live) db.applyMoves(cacheKey, App.get().store.channelMoves(p));
                         if (mov) for (int i = 0; i < movies.size(); i += DB_BATCH) {
                             db.insertMovies(cacheKey, movies.subList(i, Math.min(movies.size(), i + DB_BATCH)));
                             CatalogProgress.saved(DB_BATCH);
@@ -788,6 +789,14 @@ public final class M3uSource implements Source {
         CatalogDb db = dbFor("live");
         if (db != null) return db.liveById(cacheKey, id);
         return Source.super.channelById(id);
+    }
+
+    @Override public boolean moveLive(Store.Move move) throws Exception {
+        ensureLoaded();
+        CatalogDb db = dbFor("live");
+        if (db == null) return false;
+        App.get().store.addChannelMove(p, move);
+        return db.moveLive(cacheKey, move.groups, move.id, move.anchor, move.after);
     }
 
     @Override public List<Models.Channel> liveByIds(List<String> ids) throws Exception {

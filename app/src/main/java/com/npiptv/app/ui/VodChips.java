@@ -67,7 +67,7 @@ final class VodChips {
         for (Models.Category cat : visible) if (cat.id.isEmpty() || matches(cat.name)) out.add(cat);
         int s = sort();
         style(sortBtn, Lang.t("SORT · ") + SORT_NAMES[s], s != VodFilter.DEFAULT);
-        style(regionBtn, Lang.t("COUNTRY · ") + (regions.isEmpty() ? Lang.t("ALL") : regions.size() > 3 ? regions.size() + Lang.t(" SELECTED") : android.text.TextUtils.join(" ", regions)
+        style(regionBtn, Lang.t("COUNTRY · ") + (regions.isEmpty() ? Lang.t("ALL") : regions.size() > 3 ? regions.size() + Lang.n(regions.size(), " SELECTED") : android.text.TextUtils.join(" ", regions)
                 .toUpperCase(java.util.Locale.ROOT).replace("OTHER", Lang.t("OTHERS")).replace("NORDIC", Lang.t("NORDIC"))), !regions.isEmpty());
         return out;
     }

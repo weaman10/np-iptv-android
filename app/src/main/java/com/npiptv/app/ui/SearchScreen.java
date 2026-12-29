@@ -262,7 +262,7 @@ public class SearchScreen implements Screen {
 
     /** Search kinds in display order (matches are put before them). */
     private static final String[] KINDS = {"live", "movies", "series"};
-    private static final String[] KIND_LABEL = {Lang.t("channels"), Lang.t("movies"), Lang.t("series")};
+    private static final String[] KIND_LABEL = {Lang.t("channels##kind"), Lang.t("movies##kind"), Lang.t("series##kind")};
 
     /**
      * Own pool: one worker per kind plus the dispatcher, so live/movies/series scan in
@@ -681,12 +681,12 @@ public class SearchScreen implements Screen {
             else match++;
         }
         StringBuilder sb = new StringBuilder();
-        sb.append(list.size()).append(list.size() == 1 ? Lang.t(" result") : Lang.t(" results"));
+        sb.append(list.size()).append(list.size() == 1 ? Lang.t(" result") : Lang.n(list.size(), " results"));
         List<String> parts = new ArrayList<>();
         if (match > 0) parts.add(Lang.t("matches ") + match);
-        if (live > 0) parts.add(Lang.t("channels ") + live);
-        if (movies > 0) parts.add(Lang.t("movies ") + movies);
-        if (series > 0) parts.add(Lang.t("series ") + series);
+        if (live > 0) parts.add(Lang.t("channels##kind ") + live);
+        if (movies > 0) parts.add(Lang.t("movies##kind ") + movies);
+        if (series > 0) parts.add(Lang.t("series##kind ") + series);
         if (parts.size() > 1) {
             sb.append(" (");
             for (int i = 0; i < parts.size(); i++) {

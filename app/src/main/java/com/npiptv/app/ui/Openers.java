@@ -32,6 +32,34 @@ public final class Openers {
         Players.open(c, it);
     }
 
+    /**
+     * The channel of a typed number: the viewer's own numbers first, then the provider's (the open folder
+     * before the others), then the place in the folder. Hidden and blocked channels do not count. Worker thread.
+     */
+    static Models.Channel byNumber(Source s, String number, String folder, java.util.Collection<String> blockedGroups) throws Exception {
+        java.util.Set<String> hidden = App.get().store.hidden("live").keySet();
+        java.util.Set<String> skip = new java.util.HashSet<>(blockedGroups);
+        skip.addAll(App.get().store.hidden("cat").keySet());
+        for (java.util.Map.Entry<String, String> own : App.get().store.ownNumbers().entrySet()) {
+            if (!own.getValue().equals(number)) continue;
+            List<Models.Channel> ch = s.liveByIds(java.util.Collections.singletonList(own.getKey()));
+            if (!ch.isEmpty() && !hidden.contains(ch.get(0).id) && !skip.contains(ch.get(0).group)) return ch.get(0);
+        }
+        Models.Channel other = null;
+        for (Models.Channel ch : s.searchLive(number, 60, null, null)) {
+            if (!number.equals(ch.num) || hidden.contains(ch.id) || skip.contains(ch.group)) continue;
+            if (folder.equals(ch.group)) return ch;
+            if (other == null) other = ch;
+        }
+        if (other != null) return other;
+        // A playlist without numbers: the place in the folder, as the list shows it.
+        List<Models.Channel> at = s.livePageIn(folder.isEmpty() ? null : java.util.Collections.singletonList(folder),
+                1, Integer.parseInt(number) - 1);
+        if (at.isEmpty()) return null;
+        Models.Channel ch = at.get(0);
+        return ch.num != null && !ch.num.isEmpty() || hidden.contains(ch.id) || skip.contains(ch.group) ? null : ch;
+    }
+
     static Players.Item item(Models.Channel ch) {
         Source s = App.get().source;
         Players.Item it = new Players.Item();
@@ -97,7 +125,7 @@ public final class Openers {
                 String[] names = new String[seasons.size()];
                 for (int i = 0; i < names.length; i++) {
                     names[i] = Lang.t("Season ") + seasons.get(i).number + "  ·  "
-                            + seasons.get(i).episodes.size() + Lang.t(" episodes");
+                            + seasons.get(i).episodes.size() + Lang.n(seasons.get(i).episodes.size(), " episodes");
                 }
                 Dialogs.choose(c, s.name, names, new Dialogs.Pick() {
                     @Override public void pick(int index, String v) {
