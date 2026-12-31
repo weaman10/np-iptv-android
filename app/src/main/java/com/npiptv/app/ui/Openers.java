@@ -121,22 +121,56 @@ public final class Openers {
                     Dialogs.info(c, s.name, Lang.t("No episodes found."));
                     return;
                 }
-                if (seasons.size() == 1) { chooseEpisode(c, src, s, seasons, 0); return; }
-                String[] names = new String[seasons.size()];
-                for (int i = 0; i < names.length; i++) {
-                    names[i] = Lang.t("Season ") + seasons.get(i).number + "  ·  "
-                            + seasons.get(i).episodes.size() + Lang.n(seasons.get(i).episodes.size(), " episodes");
-                }
-                Dialogs.choose(c, s.name, names, new Dialogs.Pick() {
+                final Models.Episode last = Models.episode(seasons, App.get().store.lastEpisode(s.id));
+                if (last == null) { chooseSeason(c, s, seasons); return; }
+                Dialogs.choose(c, s.name, new String[]{
+                        "▶  " + Lang.t("Continue") + " S" + last.season + " E" + last.episode,
+                        Lang.t("Choose an episode")}, new Dialogs.Pick() {
                     @Override public void pick(int index, String v) {
-                        if (index >= 0 && index < seasons.size()) chooseEpisode(c, src, s, seasons, index);
+                        if (index == 0) playEpisode(c, s, last);
+                        else chooseSeason(c, s, seasons);
                     }
                 });
             }
         });
     }
 
-    private static void chooseEpisode(final Context c, final Source src, final Models.Series s,
+    private static void chooseSeason(final Context c, final Models.Series s, final List<Models.Season> seasons) {
+        if (seasons.size() == 1) { chooseEpisode(c, s, seasons, 0); return; }
+        String[] names = new String[seasons.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = Lang.t("Season ") + seasons.get(i).number + "  ·  "
+                    + seasons.get(i).episodes.size() + Lang.n(seasons.get(i).episodes.size(), " episodes");
+        }
+        Dialogs.choose(c, s.name, names, new Dialogs.Pick() {
+            @Override public void pick(int index, String v) {
+                if (index >= 0 && index < seasons.size()) chooseEpisode(c, s, seasons, index);
+            }
+        });
+    }
+
+    static void playEpisode(Context c, Models.Series s, Models.Episode ep) {
+        Source src = App.get().source;
+        if (src == null) return;
+        Players.Item it = new Players.Item();
+        it.url = src.episodeUrl(ep);
+        it.title = s.name;
+        it.subtitle = "S" + ep.season + " E" + ep.episode
+                + (ep.title == null || ep.title.isEmpty() ? "" : "  ·  " + ep.title);
+        it.logo = s.poster;
+        it.key = "series:" + ep.id;
+        it.type = "series";
+        it.id = ep.id;
+        it.seriesId = s.id;
+        it.ext = ep.ext;
+        try {
+            Models.Progress p = App.get().store.progress(it.key);
+            if (p != null && App.get().store.resumeEnabled()) it.startAt = p.position;
+        } catch (Exception ignored) {}
+        Players.open(c, it);
+    }
+
+    private static void chooseEpisode(final Context c, final Models.Series s,
                                       List<Models.Season> seasons, int at) {
         final List<Models.Episode> flat = new ArrayList<>(seasons.get(at).episodes);
         final int shown = flat.size();
@@ -149,22 +183,7 @@ public final class Openers {
         Dialogs.choose(c, s.name, labels, new Dialogs.Pick() {
             @Override public void pick(int index, String v) {
                 if (index < 0 || index >= flat.size()) return;
-                Models.Episode ep = flat.get(index);
-                Players.Item it = new Players.Item();
-                it.url = src.episodeUrl(ep);
-                it.title = s.name;
-                it.subtitle = "S" + ep.season + " E" + ep.episode;
-                it.logo = s.poster;
-                it.key = "series:" + ep.id;
-                it.type = "series";
-                it.id = ep.id;
-                it.seriesId = s.id;
-                it.ext = ep.ext;
-                try {
-                    Models.Progress p = App.get().store.progress(it.key);
-                    if (p != null && App.get().store.resumeEnabled()) it.startAt = p.position;
-                } catch (Exception ignored) {}
-                Players.open(c, it);
+                playEpisode(c, s, flat.get(index));
             }
         });
     }

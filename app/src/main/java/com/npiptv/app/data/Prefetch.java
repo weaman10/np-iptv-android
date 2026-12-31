@@ -125,8 +125,7 @@ public final class Prefetch {
             else bpm = bitrateBps / 8000.0;
             bytesPerMs = bpm;
 
-            // Start exactly where the player's RAM buffer ends: everything before it is already
-            // on disk (the player's CacheDataSource wrote it while loading). An estimate past that
+            // Start exactly where the player's RAM buffer ends. An estimate past that
             // point would leave a hole the player must fetch over the network right at the
             // RAM -> disk hand-over.
             long positionBytes = head > 0 ? head

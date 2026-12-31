@@ -17,8 +17,8 @@ import java.util.TreeSet;
 
 /**
  * Diskcache för video. ExoPlayers buffert ligger i RAM och stannar vid TV:ns minnestak
- * (särskilt vid 4K/hög bitrate). Med en CacheDataSource mellan spelaren och nätet skrivs
- * det som läses även till disk, så långa filmer kan buffras längre än minnet tillåter.
+ * (särskilt vid 4K/hög bitrate). Under en paus fortsätter Prefetch att hämta till disk, och
+ * spelaren läser därifrån efteråt. Under uppspelning skrivs inget till disk.
  *
  * SimpleCache får bara öppnas en gång per process och mapp, därför singleton. Går
  * något fel (skadad mapp, full disk) markeras cachen som misslyckad och appen spelar
@@ -107,6 +107,9 @@ public final class MediaCache {
         return new DetachableDataSource.Factory(new CacheDataSource.Factory()
                 .setCache(sc)
                 .setUpstreamDataSourceFactory(upstream)
+                // The player only reads here; Prefetch writes, during a pause. Writing everything that is played
+                // gave no lead and made the network wait for the slow storage of a TV.
+                .setCacheWriteDataSinkFactory(null)
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR));
     }
 

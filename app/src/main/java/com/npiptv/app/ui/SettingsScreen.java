@@ -477,7 +477,7 @@ public class SettingsScreen implements Screen {
                 });
             }
         }));
-        play.addView(note(Lang.t("A larger buffer means fewer stutters. Movies and episodes are saved on the device while you watch and removed afterwards. At least 1 GB is always left free. ")
+        play.addView(note(Lang.t("A larger buffer means fewer stutters. A paused movie or episode goes on loading to the device and is removed afterwards. At least 1 GB is always left free. ")
                 + Lang.t("A change to the space for saved video applies the next time the app starts.")));
     }
 

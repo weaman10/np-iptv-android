@@ -653,6 +653,16 @@ public final class SelfCheck {
         }
         ok("1-2".equals(Models.nextEpisode(sea, "1-1").id) && "3-1".equals(Models.nextEpisode(sea, "1-2").id)
                 && Models.nextEpisode(sea, "3-2") == null && Models.nextEpisode(sea, "x") == null, "nästa avsnitt");
+        Models.Progress at = new Models.Progress();
+        at.id = "3-1";
+        ok("3-1".equals(Models.episode(sea, at).id) && Models.episode(sea, null) == null, "fortsätt: rätt avsnitt");
+        Marks mk = new Marks();
+        long min = 60_000, ep = 24 * min;
+        ok(!mk.inIntro(0) && mk.endMs(ep) == min && mk.endMs(8 * min) == 30_000 && Marks.filmEndMs(120 * min) == 216_000, "utan markeringar");
+        ok(mk.introEnds(95_000, ep) && mk.inIntro(0) && mk.inIntro(90_000) && !mk.inIntro(95_000), "intro från början");
+        ok(mk.introStarts(20_000, ep) && !mk.inIntro(10_000) && mk.inIntro(20_000), "intro efter en inledning");
+        ok(!mk.introEnds(20 * min, ep) && !mk.creditsStart(min, ep) && mk.to == 95_000 && mk.credits == 0, "fel ställe sparas inte");
+        ok(mk.creditsStart(22 * min, ep) && mk.endMs(ep) == 2 * min && mk.endMs(3 * min) == 30_000, "långa eftertexter");
 
         ok("other".equals(VodFilter.region("NEW IN CINEMA")) && "other".equals(VodFilter.region("PELICULAS DE ACCION"))
                 && "in".equals(VodFilter.region("IN | HINDI")) && "se".equals(VodFilter.region("SE FILM")), "ord mitt i är inget land");

@@ -81,7 +81,7 @@ public class PlayerActivity extends Activity {
     private View healthDot, topBar, bottomBar;
     private volatile long loadedBytes;
     private long lastBytes, lastStatsAt, measuredBitrate;
-    private TextView rewindBtn, forwardBtn, aspectBtn, hostBtn, nextBtn, sleepBtn, restartBtn;
+    private TextView rewindBtn, forwardBtn, aspectBtn, hostBtn, nextBtn, sleepBtn, restartBtn, introBtn, marksBtn, introCard;
     private int aspectMode;
     private static final int[] RESIZE_MODES = {
             AspectRatioFrameLayout.RESIZE_MODE_FIT,
@@ -182,6 +182,7 @@ public class PlayerActivity extends Activity {
             askMatchClock();
             updateUi();
             updateNextCard();
+            updateIntro();
             if (!live && player != null && player.isPlaying()) {
                 saveTicks++;
                 if (saveTicks >= 5) { saveTicks = 0; saveProgress(); }
@@ -494,6 +495,7 @@ public class PlayerActivity extends Activity {
         if (channelName == null || channelName.isEmpty()) channelName = titleText;
         long startAt = getIntent().getLongExtra("startAt", 0);
 
+        if (!live && seriesId != null && !seriesId.isEmpty()) marks = App.get().store.marks(seriesId);
         current = this;
         build();
         start(startAt);
@@ -612,6 +614,7 @@ public class PlayerActivity extends Activity {
         root.addView(error, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(buildNextCard());
+        root.addView(buildIntroCard());
     }
 
     /* ---------------- next episode ---------------- */
@@ -683,11 +686,19 @@ public class PlayerActivity extends Activity {
     private void updateNextCard() {
         long dur = player == null ? 0 : player.getDuration();
         long left = dur - (player == null ? 0 : player.getCurrentPosition());
-        boolean ending = !live && !inPip && !scrubbing && dur > 4 * Store.NEXT_CARD_MS && left <= Store.NEXT_CARD_MS;
+        long end = marks.endMs(dur);
+        boolean ending = !live && !inPip && !scrubbing && dur > 120_000 && left <= end;
         // The list could not be fetched at the start: try again before the episode is over.
         if (!live && seasons == null && dur > 0 && left < 120_000
                 && SystemClock.elapsedRealtime() - seasonsAskedAt > 20_000) findNext();
         boolean show = ending && nextEp != null && !nextDismissed && App.get().store.autoplayNext();
+        if (!show) cardSince = -1;
+        else if (cardSince < 0) cardSince = dur - left;
+        // Marked credits are not worth sitting through: the next episode starts after a short countdown.
+        if (show && marks.credits > 0) {
+            left = Math.min(left, cardSince + com.npiptv.app.data.Marks.COUNTDOWN_MS - (dur - left));
+            if (left <= 0) { startNext(); return; }
+        }
         if (show) {
             String name = com.npiptv.app.data.Titles.episode(nextEp.title);
             nextCardTitle.setText(name.isEmpty() ? Lang.t("Episode ") + nextEp.episode : name);
@@ -697,6 +708,75 @@ public class PlayerActivity extends Activity {
         nextCard.setVisibility(show ? View.VISIBLE : View.GONE);
         nextCard.setAlpha(0f);
         if (show) nextCard.animate().alpha(1f).setDuration(220).start();
+    }
+
+    /** Where the next episode card came up. */
+    private long cardSince = -1;
+
+    /* ---------------- skip the intro ---------------- */
+
+    /** Empty for films and channels. */
+    private com.npiptv.app.data.Marks marks = new com.npiptv.app.data.Marks();
+
+    private View buildIntroCard() {
+        introCard = Ui.text(this, Lang.t("Skip intro") + (Ui.isTelevision(this) ? "  ·  OK" : ""), 14, Ui.TEXT, true);
+        Ui.pad(introCard, 16, 11, 16, 11);
+        introCard.setBackground(Ui.shape(Ui.alpha(Ui.BG_SOFT, 0xF0), 10, this, Ui.accent(this), 1));
+        introCard.setVisibility(View.GONE);
+        introCard.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { skipIntro(); }
+        });
+        introCard.setFocusable(false);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
+        lp.rightMargin = Ui.dp(this, 32);
+        lp.bottomMargin = Ui.dp(this, 48);
+        introCard.setLayoutParams(lp);
+        return introCard;
+    }
+
+    private boolean inIntro() {
+        return !live && !inPip && player != null && player.getDuration() > 0 && marks.inIntro(player.getCurrentPosition());
+    }
+
+    /** The controls have their own button for it. */
+    private void updateIntro() {
+        introCard.setVisibility(!overlayVisible && !scrubbing && inIntro() ? View.VISIBLE : View.GONE);
+    }
+
+    private void skipIntro() {
+        if (!inIntro()) return;
+        player.seekTo(marks.to);
+        introCard.setVisibility(View.GONE);
+        if (overlayVisible) showOverlay(false);
+    }
+
+    /** The place is the one playing when the box is opened, however long the choice takes. */
+    private void showMarks() {
+        if (player == null || player.getDuration() <= 0) return;
+        final long pos = player.getCurrentPosition(), dur = player.getDuration();
+        String[] labels = {
+                Lang.t("The intro starts here") + (marks.to > 0 ? "  ·  " + Util.fmtDuration(marks.from) : ""),
+                Lang.t("The intro ends here") + (marks.to > 0 ? "  ·  " + Util.fmtDuration(marks.to) : ""),
+                Lang.t("The credits start here") + (marks.credits > 0 ? "  ·  −" + Util.fmtDuration(marks.credits) : ""),
+                Lang.t("Remove the marks")};
+        if (!beginDialog()) return;
+        try {
+            Dialogs.choose(this, Lang.t("Intro and credits") + "  ·  " + Util.fmtDuration(pos), labels, new Dialogs.Pick() {
+                @Override public void pick(int index, String value) {
+                    boolean ok = true;
+                    if (index == 0) ok = marks.introStarts(pos, dur);
+                    else if (index == 1) ok = marks.introEnds(pos, dur);
+                    else if (index == 2) ok = marks.creditsStart(pos, dur);
+                    else marks = new com.npiptv.app.data.Marks();
+                    if (ok) App.get().store.setMarks(seriesId, marks);
+                    toastLong(ok ? Lang.t("Saved for the whole series.")
+                            : Lang.t("That cannot be right here. Play to the right place first."));
+                    updateUi();
+                }
+            }, dialogClosed);
+        } catch (RuntimeException ex) { dialogOpen = false; }
+        keepOverlay();
     }
 
     static String episodeLabel(Models.Episode ep) {
@@ -1088,6 +1168,12 @@ public class PlayerActivity extends Activity {
                 togglePlay();
             }
         }, null);
+        introBtn = pill(Lang.t("Skip intro"), R.drawable.ic_next, new Runnable() {
+            @Override public void run() { skipIntro(); }
+        }, null);
+        introBtn.setVisibility(View.GONE);
+        paint(introBtn);
+        controls.addView(introBtn);
         controls.addView(playBtn);
 
         // The remote changes channel with UP/DOWN; a finger needs something to press.
@@ -1165,6 +1251,10 @@ public class PlayerActivity extends Activity {
         sleepBtn = pill("Timer", R.drawable.ic_timer, new Runnable() {
             @Override public void run() { showSleep(); }
         }, null);
+        marksBtn = pill(Lang.t("Intro and credits"), R.drawable.ic_series, new Runnable() {
+            @Override public void run() { showMarks(); }
+        }, null);
+        extras.add(marksBtn);
         extras.add(liveRewindBtn);
         extras.add(restartBtn);
         extras.add(aspectBtn);
@@ -1217,7 +1307,7 @@ public class PlayerActivity extends Activity {
     }
 
     private void focusRow() {
-        View t = moreOpen ? moreBtn : playBtn;
+        View t = moreOpen ? moreBtn : introBtn.getVisibility() == View.VISIBLE ? introBtn : playBtn;
         if (t != null) t.requestFocus();
     }
 
@@ -1228,6 +1318,11 @@ public class PlayerActivity extends Activity {
             View v = row.getChildAt(i);
             boolean fits = v == moreBtn || extras.contains(v) == moreOpen;
             if (v == nextBtn) fits &= nextEp != null;
+            else if (v == introBtn) {
+                fits &= inIntro();
+                if (!fits && v.hasFocus()) playBtn.requestFocus();
+            }
+            else if (v == marksBtn) fits &= !live && seriesId != null && !seriesId.isEmpty();
             else if (v == rewindBtn || v == forwardBtn) fits &= behind || !live;
             else if (v == liveEdgeBtn) fits &= behind;
             else if (v == liveRewindBtn) fits &= live && !behind;
@@ -1283,7 +1378,7 @@ public class PlayerActivity extends Activity {
     private void paint(TextView t) {
         boolean open = t == openPill;
         int ink = open ? 0xFF06121F : Ui.TEXT;
-        boolean named = open || extras.contains(t) || t == subBtn || t == audioBtn || t == hostBtn;   // language and host are always in sight
+        boolean named = open || extras.contains(t) || t == subBtn || t == audioBtn || t == hostBtn || t == introBtn;   // language and host are always in sight
         String text = named ? (String) t.getTag() : "";
         if (!text.contentEquals(t.getText())) t.setText(text);
         t.setTextColor(ink);
@@ -1452,7 +1547,7 @@ public class PlayerActivity extends Activity {
 
     /** The film ended, it did not break off half way. */
     private boolean reallyOver() {
-        return player.getDuration() - player.getCurrentPosition() < Store.NEXT_CARD_MS;
+        return player.getDuration() - player.getCurrentPosition() < Store.OVER_MS;
     }
 
     private void setPlaying(boolean play) {
@@ -2614,7 +2709,24 @@ public class PlayerActivity extends Activity {
         p.logo = logoUrl == null ? "" : logoUrl;
         p.position = pos; p.duration = dur;
         p.url = url;
-        try { App.get().store.saveProgress(p); } catch (Exception ignored) {}
+        boolean episode = !p.seriesId.isEmpty();
+        long end = episode ? marks.endMs(dur) : com.npiptv.app.data.Marks.filmEndMs(dur);
+        try {
+            Store store = App.get().store;
+            store.saveProgress(p, end);
+            if (!episode || nextEp == null || dur <= 0 || pos <= dur - end) return;
+            // Seen to the end: the next episode is where the viewer is now, here and on the start page.
+            Models.Progress n = store.progress("series:" + nextEp.id);
+            if (n == null) {
+                n = p;
+                n.key = "series:" + nextEp.id;
+                n.id = nextEp.id;
+                n.subtitle = episodeLabel(nextEp);
+                n.url = App.get().source.episodeUrl(nextEp);
+                n.position = n.duration = 0;
+            }
+            store.saveProgress(n, 0);
+        } catch (Exception ignored) {}
     }
 
     private void showOverlay(boolean show) {
@@ -2668,6 +2780,11 @@ public class PlayerActivity extends Activity {
                 && e.getRepeatCount() == 0 && (code == KeyEvent.KEYCODE_BACK || ok && !overlayVisible)) {
             if (ok) startNext();
             else { nextDismissed = true; updateNextCard(); }
+            return true;
+        }
+        if (ok && e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0
+                && introCard.getVisibility() == View.VISIBLE && !overlayVisible) {
+            skipIntro();
             return true;
         }
         if (e.getKeyCode() != KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(e);

@@ -247,6 +247,8 @@ public class SeriesScreen implements Screen {
     @Override public View view() { return root; }
 
     @Override public void onResume() {
+        if (played && panelOpen() && selected != null) showLastEpisode();
+        played = false;
         if (first) { first = false; loadCategories(); return; }
         String filter = App.get().store.categoryFilter("series");
         int hidden = App.get().store.hiddenVersion();
@@ -884,8 +886,36 @@ public class SeriesScreen implements Screen {
         });
     }
 
-    /** Season to show: the kept one if this series still has it, else the first. */
+    /** An episode was started from the open page. */
+    private boolean played;
+    private FlowRow actions;
+
+    /** Back from the player: the page follows along to the episode that was reached. */
+    private void showLastEpisode() {
+        Models.Episode ep = lastEpisode();
+        if (ep == null) return;
+        season = ep.season;
+        showDetail(selected);
+        final String tag = "ep:" + ep.season + ":" + ep.episode;
+        detail.post(new Runnable() {
+            @Override public void run() {
+                View row = detail.findViewWithTag(tag);
+                if (row == null) return;
+                row.requestFocus();
+                row.requestRectangleOnScreen(new android.graphics.Rect(0, 0, row.getWidth(), row.getHeight()), true);
+            }
+        });
+    }
+
+    /** Where the viewer is in the chosen series, null when it is new. */
+    private Models.Episode lastEpisode() {
+        return selected == null ? null : Models.episode(seasons, App.get().store.lastEpisode(selected.id));
+    }
+
+    /** Season to show: when opened the one being watched, then the kept one if this series still has it, else the first. */
     private int pickSeason(int keep) {
+        Models.Episode last = keep < 0 || openFocusPending ? lastEpisode() : null;
+        if (last != null) return last.season;
         for (Models.Season sn : seasons) if (sn.number == keep) return keep;
         return seasons.get(0).number;
     }
@@ -1001,7 +1031,7 @@ public class SeriesScreen implements Screen {
                 showDetail(s);
             }
         });
-        FlowRow actions = new FlowRow(c, 0);
+        actions = new FlowRow(c, 0);
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
                 Ui.dp(c, 160), Ui.dp(c, 46));
         flp.rightMargin = Ui.dp(c, 10);
@@ -1147,13 +1177,25 @@ public class SeriesScreen implements Screen {
         for (Models.Season sn : seasons) if (sn.number == season) current = sn;
         if (current == null && !seasons.isEmpty()) current = seasons.get(0);
 
+        final Models.Episode last = lastEpisode();
         View firstEpisode = null;
+        if (last != null) {
+            TextView go = Dialogs.button(c, "▶  " + Lang.t("Continue") + " S" + last.season + " E" + last.episode, true);
+            go.setTag("resume");
+            go.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { playEpisode(s, last); }
+            });
+            LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(c, 46));
+            glp.rightMargin = Ui.dp(c, 10);
+            actions.addView(go, 0, glp);
+            firstEpisode = go;
+        }
         if (current != null) {
             for (int i = 0; i < current.episodes.size(); i++) {
                 final Models.Episode ep = current.episodes.get(i);
-                TextView row = Ui.text(c, "S" + ep.season + " E" + ep.episode
+                TextView row = Ui.text(c, (ep == last ? "▶  " : "") + "S" + ep.season + " E" + ep.episode
                                 + (ep.title == null || ep.title.isEmpty() ? "" : "   " + ep.title),
-                        14, Ui.TEXT, false);
+                        14, ep == last ? Ui.accent(c) : Ui.TEXT, ep == last);
                 row.setSingleLine(true);
                 row.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 row.setPadding(Ui.dp(c, 12), Ui.dp(c, 11), Ui.dp(c, 12), Ui.dp(c, 11));
@@ -1192,26 +1234,8 @@ public class SeriesScreen implements Screen {
     }
 
     private void playEpisode(Models.Series s, Models.Episode ep) {
-        Source src = App.get().source;
-        if (src == null) return;
-        Players.Item it = new Players.Item();
-        it.url = src.episodeUrl(ep);
-        it.title = s.name;
-        it.subtitle = "S" + ep.season + " E" + ep.episode
-                + (ep.title == null || ep.title.isEmpty() ? "" : "  ·  " + ep.title);
-        it.logo = s.poster;
-        it.live = false;
-        it.key = "series:" + ep.id;
-        it.type = "series";
-        it.id = ep.id;
-        it.seriesId = s.id;
-        it.ext = ep.ext;
-        it.startAt = 0;
-        try {
-            Models.Progress p = App.get().store.progress(it.key);
-            if (p != null && App.get().store.resumeEnabled()) it.startAt = p.position;
-        } catch (Exception ignored) {}
-        Players.open(c, it);
+        played = true;
+        Openers.playEpisode(c, s, ep);
     }
 
     /** id -> name and lower-cased name -> name, rebuilt whenever allCategories changes. */

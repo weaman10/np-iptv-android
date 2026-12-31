@@ -56,7 +56,9 @@ public final class Players {
         } catch (Exception ignored) {}
         return new DefaultLoadControl.Builder()
                 .setAllocator(new DefaultAllocator(true, 256 * 1024))
-                .setBufferDurationsMs(Math.min(maxMs / 2, 5_000), maxMs, live ? 1000 : 1500, 3000)
+                // A film is loaded without breaks (min = max). With a lower minimum the loader rests until almost
+                // nothing is left, and by then the server has dropped the connection.
+                .setBufferDurationsMs(live ? Math.min(maxMs / 2, 5_000) : maxMs, maxMs, live ? 1000 : 1500, live ? 3000 : 5000)
                 .setTargetBufferBytes(bytes)
                 .setPrioritizeTimeOverSizeThresholds(false)
                 .build();

@@ -109,6 +109,12 @@ public final class Models {
         return null;
     }
 
+    /** The episode a saved place belongs to, null when it is not in the list. */
+    public static Episode episode(List<Season> seasons, Progress p) {
+        if (p != null) for (Season s : seasons) for (Episode e : s.episodes) if (e.id.equals(p.id)) return e;
+        return null;
+    }
+
     public static final class Program {
         public long start;
         public long end;

@@ -351,8 +351,32 @@ public final class Store {
 
     /* ---------------- resume points ---------------- */
 
-    /** Length of the end credits: shows "Nästa avsnitt", and from here a title counts as watched. */
-    public static final long NEXT_CARD_MS = 30_000;
+    /** A stream that stops with less than this left is over, it did not break off. */
+    public static final long OVER_MS = 30_000;
+
+    /** The episode of a series watched last, or the one after it when that was seen to the end. */
+    public Models.Progress lastEpisode(String seriesId) {
+        if (seriesId == null || seriesId.isEmpty()) return null;
+        for (Models.Progress p : progressList()) if (seriesId.equals(p.seriesId)) return p;
+        return null;
+    }
+
+    public Marks marks(String seriesId) {
+        Marks m = new Marks();
+        try {
+            JSONObject o = new JSONObject(sp.getString(own("marks"), "{}")).optJSONObject(seriesId);
+            if (o != null) { m.from = o.optLong("from"); m.to = o.optLong("to"); m.credits = o.optLong("credits"); }
+        } catch (Exception ignored) {}
+        return m;
+    }
+
+    public void setMarks(String seriesId, Marks m) {
+        try {
+            JSONObject all = new JSONObject(sp.getString(own("marks"), "{}"));
+            all.put(seriesId, new JSONObject().put("from", m.from).put("to", m.to).put("credits", m.credits));
+            sp.edit().putString(own("marks"), all.toString()).apply();
+        } catch (Exception ignored) {}
+    }
 
     public Models.Progress progress(String key) {
         try {
@@ -362,11 +386,12 @@ public final class Store {
         } catch (Exception e) { return null; }
     }
 
-    public void saveProgress(Models.Progress p) {
+    /** @param endMs with less than this left the title counts as watched */
+    public void saveProgress(Models.Progress p, long endMs) {
         try {
             JSONObject all = new JSONObject(sp.getString(own("progress"), "{}"));
             p.updated = System.currentTimeMillis();
-            if (p.duration > 0 && p.position > p.duration - NEXT_CARD_MS) {
+            if (p.duration > 0 && p.position > p.duration - endMs) {
                 all.remove(p.key);
             } else {
                 all.put(p.key, progressToJson(p));
@@ -1039,9 +1064,9 @@ public final class Store {
     public static final String[] BUFFER_LABELS = {"15 s", "30 s", "1 min", "2 min", "5 min", "10 min"};
     private static final int[] BUFFER_MB = {32, 64, 96, 96, 96, 96};
 
-    /** 0..5, default 1 (30 s). Always clamped to the table above. */
+    /** 0..5, default 2 (1 min). Always clamped to the table above. */
     public int bufferIndex() {
-        return Math.max(0, Math.min(BUFFER_MS.length - 1, sp.getInt("buffer", 1)));
+        return Math.max(0, Math.min(BUFFER_MS.length - 1, sp.getInt("buffer", 2)));
     }
 
     public int bufferMs() { return BUFFER_MS[bufferIndex()]; }
