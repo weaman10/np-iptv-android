@@ -691,13 +691,14 @@ public class PlayerActivity extends Activity {
         // The list could not be fetched at the start: try again before the episode is over.
         if (!live && seasons == null && dur > 0 && left < 120_000
                 && SystemClock.elapsedRealtime() - seasonsAskedAt > 20_000) findNext();
-        boolean show = ending && nextEp != null && !nextDismissed && App.get().store.autoplayNext();
+        boolean atOnce = marks.credits > 0 && App.get().store.autoCredits();
+        boolean show = ending && nextEp != null && !nextDismissed && (atOnce || App.get().store.autoplayNext());
         if (!show) cardSince = -1;
         else if (cardSince < 0) cardSince = dur - left;
         // Marked credits are not worth sitting through: the next episode starts after a short countdown.
         if (show && marks.credits > 0) {
             left = Math.min(left, cardSince + com.npiptv.app.data.Marks.COUNTDOWN_MS - (dur - left));
-            if (left <= 0) { startNext(); return; }
+            if (left <= 0 || (atOnce && player.getPlayWhenReady())) { startNext(); return; }
         }
         if (show) {
             String name = com.npiptv.app.data.Titles.episode(nextEp.title);
@@ -739,8 +740,15 @@ public class PlayerActivity extends Activity {
         return !live && !inPip && player != null && player.getDuration() > 0 && marks.inIntro(player.getCurrentPosition());
     }
 
+    private boolean introSkipped;
+
     /** The controls have their own button for it. */
     private void updateIntro() {
+        // Once per episode: whoever goes back into the intro wants to see it.
+        if (!introSkipped && !scrubbing && inIntro() && player.getPlayWhenReady() && App.get().store.autoIntro()) {
+            introSkipped = true;
+            player.seekTo(marks.to);
+        }
         introCard.setVisibility(!overlayVisible && !scrubbing && inIntro() ? View.VISIBLE : View.GONE);
     }
 
@@ -759,11 +767,20 @@ public class PlayerActivity extends Activity {
                 Lang.t("The intro starts here") + (marks.to > 0 ? "  ·  " + Util.fmtDuration(marks.from) : ""),
                 Lang.t("The intro ends here") + (marks.to > 0 ? "  ·  " + Util.fmtDuration(marks.to) : ""),
                 Lang.t("The credits start here") + (marks.credits > 0 ? "  ·  −" + Util.fmtDuration(marks.credits) : ""),
+                autoLabel(false, App.get().store.autoIntro()),
+                autoLabel(true, App.get().store.autoCredits()),
                 Lang.t("Remove the marks")};
         if (!beginDialog()) return;
         try {
             Dialogs.choose(this, Lang.t("Intro and credits") + "  ·  " + Util.fmtDuration(pos), labels, new Dialogs.Pick() {
                 @Override public void pick(int index, String value) {
+                    if (index == 3 || index == 4) {
+                        com.npiptv.app.data.Store store = App.get().store;
+                        boolean credits = index == 4, on = !(credits ? store.autoCredits() : store.autoIntro());
+                        if (credits) store.setAutoCredits(on); else store.setAutoIntro(on);
+                        toastLong(autoLabel(credits, on));
+                        return;
+                    }
                     boolean ok = true;
                     if (index == 0) ok = marks.introStarts(pos, dur);
                     else if (index == 1) ok = marks.introEnds(pos, dur);
@@ -777,6 +794,11 @@ public class PlayerActivity extends Activity {
             }, dialogClosed);
         } catch (RuntimeException ex) { dialogOpen = false; }
         keepOverlay();
+    }
+
+    private static String autoLabel(boolean credits, boolean on) {
+        return (credits ? Lang.t("Start the next episode as soon as the credits start") : Lang.t("Skip the intro automatically"))
+                + ": " + (on ? Lang.t("on") : Lang.t("off"));
     }
 
     static String episodeLabel(Models.Episode ep) {
@@ -1313,6 +1335,7 @@ public class PlayerActivity extends Activity {
 
     private void layoutRow() {
         boolean behind = live && shift != null;
+        boolean hadIntro = introBtn.getVisibility() == View.VISIBLE;
         LinearLayout row = (LinearLayout) moreBtn.getParent();
         for (int i = 0; i < row.getChildCount(); i++) {
             View v = row.getChildAt(i);
@@ -1330,6 +1353,10 @@ public class PlayerActivity extends Activity {
             else if (v == recentBtn) fits &= live;
             else if (v == delayBtn) fits &= matchTime() >= 0;
             v.setVisibility(fits ? View.VISIBLE : View.GONE);
+        }
+        // A new episode is laid out before its length is known: the button comes up later, first in the row.
+        if (!hadIntro && introBtn.getVisibility() == View.VISIBLE && overlayVisible && !dialogOpen && !seekBar.hasFocus()) {
+            introBtn.requestFocus();
         }
     }
 
@@ -2920,6 +2947,7 @@ public class PlayerActivity extends Activity {
 
     /** Another title: "Ingen text" and the languages stay, the exact tracks do not exist there. */
     private void newTitle() {
+        introSkipped = false;
         release();
         // A reconnect waiting for the old channel would play it under the new one's name.
         if (altRetry != null) { h.removeCallbacks(altRetry); altRetry = null; }

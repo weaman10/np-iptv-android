@@ -1059,6 +1059,12 @@ public final class Store {
     public boolean autoplayNext() { return sp.getBoolean("autoplay", true); }
     public void setAutoplayNext(boolean v) { sp.edit().putBoolean("autoplay", v).apply(); }
 
+    /** Marked intros and credits are skipped without asking. */
+    public boolean autoIntro() { return sp.getBoolean("auto_intro", false); }
+    public void setAutoIntro(boolean v) { sp.edit().putBoolean("auto_intro", v).apply(); }
+    public boolean autoCredits() { return sp.getBoolean("auto_credits", false); }
+    public void setAutoCredits(boolean v) { sp.edit().putBoolean("auto_credits", v).apply(); }
+
     /** Playback buffer choices (index saved in prefs): max buffered time, label and wanted heap bytes. */
     public static final int[] BUFFER_MS = {15_000, 30_000, 60_000, 120_000, 300_000, 600_000};
     public static final String[] BUFFER_LABELS = {"15 s", "30 s", "1 min", "2 min", "5 min", "10 min"};

@@ -974,3 +974,5 @@ Remove the marks => Usuń oznaczenia
 Saved for the whole series. => Zapisano dla całego serialu.
 That cannot be right here. Play to the right place first. => To nie może być to miejsce. Najpierw przejdź do właściwego momentu.
 Choose an episode => Wybierz odcinek
+Skip the intro automatically => Automatycznie pomijaj czołówkę
+Start the next episode as soon as the credits start => Uruchamiaj następny odcinek zaraz po rozpoczęciu napisów końcowych

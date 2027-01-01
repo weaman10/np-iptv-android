@@ -974,3 +974,5 @@ Remove the marks => Ta bort markeringarna
 Saved for the whole series. => Sparat för hela serien.
 That cannot be right here. Play to the right place first. => Det kan inte stämma här. Spela fram till rätt ställe först.
 Choose an episode => Välj avsnitt
+Skip the intro automatically => Hoppa över intro automatiskt
+Start the next episode as soon as the credits start => Starta nästa avsnitt direkt vid eftertexterna
