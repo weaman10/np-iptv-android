@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="bg">#070B12</color>
+    <color name="icon_bg">#0E1A2E</color>
     <color name="bg_soft">#0E1420</color>
     <color name="bg_card">#161E2D</color>
     <color name="bg_card_focus">#1E2C44</color>

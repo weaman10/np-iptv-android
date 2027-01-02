@@ -12,6 +12,11 @@
         <item name="android:fontFamily">sans</item>
     </style>
 
+    <!-- Shown while the app starts; MainActivity replaces it. -->
+    <style name="Theme.NpIptv.Start">
+        <item name="android:windowBackground">@drawable/start_bg</item>
+    </style>
+
     <style name="Text" parent="@android:style/Widget.TextView">
         <item name="android:textColor">@color/text</item>
     </style>
