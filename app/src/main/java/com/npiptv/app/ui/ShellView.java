@@ -62,6 +62,7 @@ public class ShellView extends FrameLayout {
             new android.view.ViewTreeObserver.OnTouchModeChangeListener() {
         @Override public void onTouchModeChanged(boolean touch) {
             toggle.setVisibility(touch ? View.VISIBLE : View.GONE);
+            showSide();
         }
     };
     private final List<LinearLayout> navItems = new ArrayList<>();
@@ -222,6 +223,7 @@ public class ShellView extends FrameLayout {
             screens.put(id, s);
         }
         current = s;
+        showSide();
         content.removeAllViews();
         content.addView(s.view(), new FrameLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
@@ -333,9 +335,19 @@ public class ShellView extends FrameLayout {
         return icons ? 64 : (Ui.isCompact(getContext()) ? 178 : 232);
     }
 
+    /**
+     * The unfolded rail covers all but the edge of the groups, where cut-off numbers stuck out.
+     * Transparent, not INVISIBLE: the remote must be able to go back into them.
+     */
+    private void showSide() {
+        View side = current == null ? null : current.side();
+        if (side != null) side.setAlpha(collapsed && navFocused && !isInTouchMode() ? 0f : 1f);
+    }
+
     /** The content keeps its place: an unfolded rail lies on top of it. */
     private void layoutNav() {
         boolean value = collapsed && !navFocused;
+        showSide();
         ViewGroup.LayoutParams lp = nav.getLayoutParams();
         lp.width = Ui.dp(getContext(), navWidth(value));
         nav.setLayoutParams(lp);

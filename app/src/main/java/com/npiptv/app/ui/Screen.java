@@ -17,4 +17,6 @@ public interface Screen {
     default void onReselect() {}
     /** Where the remote starts on the first visit. */
     default View start() { return view(); }
+    /** The column beside the menu (groups, tabs): hidden while the unfolded menu covers most of it. */
+    default View side() { return null; }
 }

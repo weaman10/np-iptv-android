@@ -56,6 +56,7 @@ public class LiveScreen implements Screen {
     private final List<Models.Category> allCategories = new ArrayList<>();
     /** The groups left by the filters; {@link #categories} holds the rows shown (countries folded). */
     private final List<Models.Category> groups = new ArrayList<>();
+    private final LinearLayout cats;
     private final List<Models.Category> categories = new ArrayList<>();
     private List<VodFilter.Folder> lands = new ArrayList<>();
     /** Id of the country that is folded out, "" = none. */
@@ -175,7 +176,7 @@ public class LiveScreen implements Screen {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         /* categories */
-        LinearLayout cats = Ui.col(c);
+        cats = Ui.col(c);
         cats.setBackgroundColor(Ui.BG_SOFT);
         Ui.pad(cats, 8, 16, 8, 12);
         row.addView(cats, new LinearLayout.LayoutParams(
@@ -430,6 +431,7 @@ public class LiveScreen implements Screen {
     }
 
     @Override public View view() { return root; }
+    @Override public View side() { return cats; }
 
     @Override public void onResume() {
         startTicker();

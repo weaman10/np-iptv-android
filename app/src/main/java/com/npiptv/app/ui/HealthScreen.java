@@ -727,15 +727,18 @@ public class HealthScreen implements Screen {
         // Saved results survive restarts: only the broken channels are fetched, by id,
         // in chunks - never the whole catalogue.
         if (!missing.isEmpty() && !resolvingBroken) resolveBroken(missing);
-        if (!broken.isEmpty() && root.findFocus() == null) {
+        if (!broken.isEmpty() && nothingFocused()) {
             list.post(new Runnable() {
                 @Override public void run() {
                     View v = list.getLayoutManager().findViewByPosition(0);
-                    if (v != null && root.findFocus() == null) v.requestFocus();
+                    if (v != null && nothingFocused()) v.requestFocus();
                 }
             });
         }
     }
+
+    /** In the whole window: with the remote in the menu, a new result must not pull it back here. */
+    private boolean nothingFocused() { return root.getRootView().findFocus() == null; }
 
     /**
      * Same channels in the same order (the usual tick while a test runs): only the
@@ -759,6 +762,8 @@ public class HealthScreen implements Screen {
             list.postDelayed(new Runnable() {
                 @Override public void run() {
                     View w = list.getLayoutManager().findViewByPosition(target);
+                    View f = root.getRootView().findFocus();
+                    if (f != null && f.isSelected()) return;   // gone to the menu meanwhile
                     if (w != null) w.requestFocus();
                 }
             }, 80);

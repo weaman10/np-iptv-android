@@ -34,7 +34,7 @@ public class SettingsScreen implements Screen {
     private final Listener listener;
     private final LinearLayout root;
     /** Left column; the marked tab decides what {@link #body} shows. */
-    private final LinearLayout tabs;
+    private final LinearLayout left, tabs;
     private final ScrollView scroll;
     private final LinearLayout body;
 
@@ -43,7 +43,7 @@ public class SettingsScreen implements Screen {
         this.listener = l;
         root = Ui.row(c, 0);
         root.setBackgroundColor(Ui.BG);
-        LinearLayout left = Ui.col(c);
+        left = Ui.col(c);
         left.setBackgroundColor(Ui.BG_SOFT);
         Ui.pad(left, 12, 22, 12, 12);
         LinearLayout title = Ui.row(c, 8);
@@ -74,6 +74,7 @@ public class SettingsScreen implements Screen {
     }
 
     @Override public View view() { return root; }
+    @Override public View side() { return left; }
 
     /** Store.settingsVersion() of the page on screen; -1 = nothing built yet. */
     private int builtVersion = -1;

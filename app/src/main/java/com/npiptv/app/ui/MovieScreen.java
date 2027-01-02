@@ -41,6 +41,7 @@ public class MovieScreen implements Screen {
     private TextView filterBtn;
 
     private final List<Models.Category> allCategories = new ArrayList<>();
+    private final LinearLayout cats;
     private final List<Models.Category> categories = new ArrayList<>();
     private final List<Models.Movie> movies = new ArrayList<>();
 
@@ -113,7 +114,7 @@ public class MovieScreen implements Screen {
         root.addView(row, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        LinearLayout cats = Ui.col(c);
+        cats = Ui.col(c);
         cats.setBackgroundColor(Ui.BG_SOFT);
         Ui.pad(cats, 10, 22, 10, 16);
         row.addView(cats, new LinearLayout.LayoutParams(
@@ -243,6 +244,7 @@ public class MovieScreen implements Screen {
     }
 
     @Override public View view() { return root; }
+    @Override public View side() { return cats; }
 
     @Override public void onResume() {
         if (first) { first = false; loadCategories(); return; }
